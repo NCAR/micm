@@ -19,6 +19,8 @@
 // identical to the originals without leaking the directive into every translation unit that
 // includes this header.
 
+#include "../constraint_parameter_helpers.hpp"
+
 #include <micm/CPU.hpp>
 #include <micm/constraint/constraint.hpp>
 #include <micm/constraint/constraint_set.hpp>
@@ -66,17 +68,18 @@ void TestSetConstraintsAPIWorks(BuilderFactory make_builder)
   // C is an algebraic variable (not in any kinetic reaction)
   micm::Real K_eq = 0.034;
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      std::vector<StoichSpecies>{ { C, 1.0 } },
-      { .K_HLC_ref_ = K_eq, .delta_H_ = -2400.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          std::vector<StoichSpecies>{ { C, 1.0 } },
+          { .K_HLC_ref_ = K_eq, .delta_H_ = -2400.0 }));
 
   // Build solver with constraints
   auto options = RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto solver = make_builder(options)
-                    .SetSystem(System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn })
                     .SetConstraints(std::move(constraints))
                     .SetReorderState(false)
@@ -90,7 +93,7 @@ void TestSetConstraintsAPIWorks(BuilderFactory make_builder)
   ASSERT_TRUE(state.variable_map_.contains("A"));
   ASSERT_TRUE(state.variable_map_.contains("B"));
   ASSERT_TRUE(state.variable_map_.contains("C"));
-  ASSERT_TRUE(state.custom_rate_parameter_map_.contains("B_C_eq"));
+  ASSERT_NO_THROW(FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"));
 
   // Verify mass-matrix diagonal.
   // Size is species only; constrained species rows are algebraic (0), others are ODE (1).
@@ -103,7 +106,8 @@ void TestSetConstraintsAPIWorks(BuilderFactory make_builder)
   micm::Index A_idx = state.variable_map_.at("A");
   micm::Index B_idx = state.variable_map_.at("B");
   micm::Index C_idx = state.variable_map_.at("C");
-  micm::Index B_C_eq_idx = state.custom_rate_parameter_map_.at("B_C_eq");
+  micm::Index B_C_eq_idx =
+      state.custom_rate_parameter_map_.at(FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"));
 
   state.variables_[0][A_idx] = 1.0;
   state.variables_[0][B_idx] = 0.1;
@@ -164,23 +168,25 @@ void TestSetConstraintsAPIMultipleConstraints(BuilderFactory make_builder)
   micm::Real delta_H2 = -2000.0;
 
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      std::vector<StoichSpecies>{ { C, 1.0 } },
-      { .K_HLC_ref_ = K_eq1, .delta_H_ = delta_H1 }));
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "E_F_eq",
-      F,
-      std::vector<StoichSpecies>{ { E, 1.0 } },
-      std::vector<StoichSpecies>{ { F, 1.0 } },
-      { .K_HLC_ref_ = K_eq2, .delta_H_ = delta_H2 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          std::vector<StoichSpecies>{ { C, 1.0 } },
+          { .K_HLC_ref_ = K_eq1, .delta_H_ = delta_H1 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "E_F_eq",
+          F,
+          std::vector<StoichSpecies>{ { E, 1.0 } },
+          std::vector<StoichSpecies>{ { F, 1.0 } },
+          { .K_HLC_ref_ = K_eq2, .delta_H_ = delta_H2 }));
 
   // Build solver with multiple constraints
   auto options = RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   auto solver = make_builder(options)
-                    .SetSystem(System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn1, rxn2 })
                     .SetConstraints(std::move(constraints))
                     .SetReorderState(false)
@@ -222,10 +228,15 @@ void TestSetConstraintsAPIMultipleConstraints(BuilderFactory make_builder)
   micm::Real expected_K_eq1 = ComputeEquilibriumConstant(K_eq1, delta_H1, current_temp);
   micm::Real expected_K_eq2 = ComputeEquilibriumConstant(K_eq2, delta_H2, current_temp);
 
-  EXPECT_NEAR(state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at("B_C_eq")], expected_K_eq1, 1e-10);
+  EXPECT_NEAR(
+      state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at(
+          FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"))],
+      expected_K_eq1,
+      1e-10);
   // Scale the tolerance by machine epsilon so double keeps ~1e-16 strictness while float passes.
   EXPECT_NEAR(
-      state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at("E_F_eq")],
+      state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at(
+          FindConstraintParameter(state.custom_rate_parameter_map_, "E_F_eq"))],
       expected_K_eq2,
       std::abs(expected_K_eq2) * 1e2 * std::numeric_limits<micm::Real>::epsilon());
 }
@@ -259,12 +270,13 @@ void TestDAESolveWithConstraint(BuilderFactory make_builder)
   micm::Real K_eq = 2.0;
   micm::Real delta_H = -2400.0;
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      std::vector<StoichSpecies>{ { C, 1.0 } },
-      { .K_HLC_ref_ = K_eq, .delta_H_ = delta_H }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          std::vector<StoichSpecies>{ { C, 1.0 } },
+          { .K_HLC_ref_ = K_eq, .delta_H_ = delta_H }));
 
   auto options = RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   // Float precision cannot advance the default initial internal step (DEFAULT_H_START * time_step)
@@ -275,7 +287,7 @@ void TestDAESolveWithConstraint(BuilderFactory make_builder)
     options.h_start_ = 1.0e-6;
   }
   auto solver = make_builder(options)
-                    .SetSystem(System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn })
                     .SetConstraints(std::move(constraints))
                     .SetReorderState(false)
@@ -286,7 +298,8 @@ void TestDAESolveWithConstraint(BuilderFactory make_builder)
   micm::Index A_idx = state.variable_map_.at("A");
   micm::Index B_idx = state.variable_map_.at("B");
   micm::Index C_idx = state.variable_map_.at("C");
-  micm::Index B_C_eq_idx = state.custom_rate_parameter_map_.at("B_C_eq");
+  micm::Index B_C_eq_idx =
+      state.custom_rate_parameter_map_.at(FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"));
 
   // Initial conditions: A=1, B=0, C=0
   state.variables_[0][A_idx] = 1.0;
@@ -384,12 +397,13 @@ void TestDAESolveWithConstraintAndReorderState(BuilderFactory make_builder)
   // Equilibrium constraint: K_eq * B - C = 0, so C = K_eq * B
   micm::Real K_eq = 2.0;
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      std::vector<StoichSpecies>{ { C, 1.0 } },
-      { .K_HLC_ref_ = K_eq, .delta_H_ = -2400.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          std::vector<StoichSpecies>{ { C, 1.0 } },
+          { .K_HLC_ref_ = K_eq, .delta_H_ = -2400.0 }));
 
   auto options = RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   // Float precision cannot advance the default initial internal step (DEFAULT_H_START * time_step)
@@ -400,7 +414,7 @@ void TestDAESolveWithConstraintAndReorderState(BuilderFactory make_builder)
     options.h_start_ = 1.0e-6;
   }
   auto solver = make_builder(options)
-                    .SetSystem(System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn })
                     .SetConstraints(std::move(constraints))
                     .SetReorderState(true)
@@ -411,7 +425,8 @@ void TestDAESolveWithConstraintAndReorderState(BuilderFactory make_builder)
   micm::Index A_idx = state.variable_map_.at("A");
   micm::Index B_idx = state.variable_map_.at("B");
   micm::Index C_idx = state.variable_map_.at("C");
-  micm::Index B_C_eq_idx = state.custom_rate_parameter_map_.at("B_C_eq");
+  micm::Index B_C_eq_idx =
+      state.custom_rate_parameter_map_.at(FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"));
 
   state.variables_[0][A_idx] = 1.0;
   state.variables_[0][B_idx] = 0.0;
@@ -428,7 +443,11 @@ void TestDAESolveWithConstraintAndReorderState(BuilderFactory make_builder)
   state.custom_rate_parameters_.CopyToHost();
 
   micm::Real expected_K_eq = ComputeEquilibriumConstant(K_eq, -2400.0, 400.0);
-  EXPECT_NEAR(state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at("B_C_eq")], expected_K_eq, 1e-10);
+  EXPECT_NEAR(
+      state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at(
+          FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"))],
+      expected_K_eq,
+      1e-10);
 
   micm::Real dt = 0.001;
   micm::Real total_time = 0.1;
@@ -482,18 +501,20 @@ void TestDAESolveWithTwoCoupledConstraints(BuilderFactory make_builder)
   micm::Real K_eq1 = 3.0;
   micm::Real K_eq2 = 5.0;
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      std::vector<StoichSpecies>{ { C, 1.0 } },
-      { .K_HLC_ref_ = K_eq1, .delta_H_ = -2400.0 }));
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_D_eq",
-      D,
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      std::vector<StoichSpecies>{ { D, 1.0 } },
-      { .K_HLC_ref_ = K_eq2, .delta_H_ = -2400.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          std::vector<StoichSpecies>{ { C, 1.0 } },
+          { .K_HLC_ref_ = K_eq1, .delta_H_ = -2400.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_D_eq",
+          D,
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          std::vector<StoichSpecies>{ { D, 1.0 } },
+          { .K_HLC_ref_ = K_eq2, .delta_H_ = -2400.0 }));
 
   auto options = RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   // Float precision cannot advance the default initial internal step (DEFAULT_H_START * time_step)
@@ -504,7 +525,7 @@ void TestDAESolveWithTwoCoupledConstraints(BuilderFactory make_builder)
     options.h_start_ = 1.0e-6;
   }
   auto solver = make_builder(options)
-                    .SetSystem(System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn })
                     .SetConstraints(std::move(constraints))
                     .SetReorderState(false)
@@ -516,8 +537,10 @@ void TestDAESolveWithTwoCoupledConstraints(BuilderFactory make_builder)
   micm::Index B_idx = state.variable_map_.at("B");
   micm::Index C_idx = state.variable_map_.at("C");
   micm::Index D_idx = state.variable_map_.at("D");
-  micm::Index B_C_eq_idx = state.custom_rate_parameter_map_.at("B_C_eq");
-  micm::Index B_D_eq_idx = state.custom_rate_parameter_map_.at("B_D_eq");
+  micm::Index B_C_eq_idx =
+      state.custom_rate_parameter_map_.at(FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"));
+  micm::Index B_D_eq_idx =
+      state.custom_rate_parameter_map_.at(FindConstraintParameter(state.custom_rate_parameter_map_, "B_D_eq"));
 
   state.variables_[0][A_idx] = 1.0;
   state.variables_[0][B_idx] = 0.0;
@@ -596,12 +619,13 @@ void TestDAESolveWithNonUnitStoichiometry(BuilderFactory make_builder)
   // Equilibrium constraint: K_eq * [A]^2 - [B] = 0
   micm::Real K_eq = 10.0;
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "A2_B_eq",
-      B,
-      std::vector<StoichSpecies>{ { A, 2.0 } },
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      { .K_HLC_ref_ = K_eq, .delta_H_ = -2400.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "A2_B_eq",
+          B,
+          std::vector<StoichSpecies>{ { A, 2.0 } },
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          { .K_HLC_ref_ = K_eq, .delta_H_ = -2400.0 }));
 
   auto options = RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   // Float precision cannot advance the default initial internal step (DEFAULT_H_START * time_step)
@@ -612,7 +636,7 @@ void TestDAESolveWithNonUnitStoichiometry(BuilderFactory make_builder)
     options.h_start_ = 1.0e-6;
   }
   auto solver = make_builder(options)
-                    .SetSystem(System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn })
                     .SetConstraints(std::move(constraints))
                     .SetReorderState(false)
@@ -623,7 +647,8 @@ void TestDAESolveWithNonUnitStoichiometry(BuilderFactory make_builder)
   micm::Index A_idx = state.variable_map_.at("A");
   micm::Index B_idx = state.variable_map_.at("B");
   micm::Index C_idx = state.variable_map_.at("C");
-  micm::Index A2_B_eq_idx = state.custom_rate_parameter_map_.at("A2_B_eq");
+  micm::Index A2_B_eq_idx =
+      state.custom_rate_parameter_map_.at(FindConstraintParameter(state.custom_rate_parameter_map_, "A2_B_eq"));
 
   // Start with some A so the constraint has something to work with
   state.variables_[0][A_idx] = 0.1;

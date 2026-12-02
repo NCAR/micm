@@ -13,9 +13,9 @@ void TestAnalyticalSurfaceRxn(
     BuilderPolicy& builder,
     micm::Real tolerance = 1e-8,
     const std::function<void(typename BuilderPolicy::StatePolicyType&)>& prepare_for_solve =
-        [](typename BuilderPolicy::StatePolicyType& state) {},
+        [](typename BuilderPolicy::StatePolicyType& state) { },
     const std::function<void(typename BuilderPolicy::StatePolicyType&)>& postpare_for_solve =
-        [](typename BuilderPolicy::StatePolicyType& state) {})
+        [](typename BuilderPolicy::StatePolicyType& state) { })
 {
   // parameters, from CAMP/test/unit_rxn_data/test_rxn_surface.F90
   const micm::Real mode_GMD = 1.0e-6;            // mode geometric mean diameter [m]
@@ -56,7 +56,6 @@ void TestAnalyticalSurfaceRxn(
   micm::Phase gas_phase{ "gas", { gas_foo, gas_bar, gas_baz } };
 
   // System
-  micm::System chemical_system = micm::System(gas_phase);
 
   // Rate
   micm::SurfaceRateConstantParameters surface{ .label_ = "foo",
@@ -75,7 +74,7 @@ void TestAnalyticalSurfaceRxn(
   auto reactions = std::vector<micm::Process>{ surface_process };
 
   // Solver
-  auto solver = builder.SetSystem(chemical_system).SetReactions(reactions).Build();
+  auto solver = builder.SetGasPhase(gas_phase).SetReactions(reactions).Build();
 
   // State
   auto state = solver.GetState();

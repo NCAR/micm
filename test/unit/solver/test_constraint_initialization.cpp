@@ -1,6 +1,8 @@
 // Copyright (C) 2023-2026 University Corporation for Atmospheric Research
 // SPDX-License-Identifier: Apache-2.0
 
+#include "../../constraint_parameter_helpers.hpp"
+
 #include <micm/CPU.hpp>
 #include <micm/constraint/constraint.hpp>
 #include <micm/constraint/types/equilibrium_constraint.hpp>
@@ -45,14 +47,15 @@ struct SimpleConstrainedSystem
 
     // Equilibrium constraint: K_eq * B - C = 0, so C = K_eq * B
     std::vector<Constraint<DenseMatrix, SparseMatrix>> constraints;
-    constraints.emplace_back(EquilibriumConstraint<DenseMatrix, SparseMatrix>(
-        "B_C_eq",
-        C,
-        std::vector<StoichSpecies>{ { B, 1.0 } },
-        std::vector<StoichSpecies>{ { C, 1.0 } },
-        { .K_HLC_ref_ = K_EQ, .delta_H_ = DELTA_H }));
+    constraints.emplace_back(
+        EquilibriumConstraint<DenseMatrix, SparseMatrix>(
+            "B_C_eq",
+            C,
+            std::vector<StoichSpecies>{ { B, 1.0 } },
+            std::vector<StoichSpecies>{ { C, 1.0 } },
+            { .K_HLC_ref_ = K_EQ, .delta_H_ = DELTA_H }));
 
-    return builder.SetSystem(System(gas_phase))
+    return builder.SetGasPhase(gas_phase)
         .SetReactions({ rxn })
         .SetConstraints(std::move(constraints))
         .SetReorderState(false)
@@ -79,7 +82,7 @@ auto BuildScaledLinearConstraintSolver(const RosenbrockSolverParameters& paramet
       LinearConstraint<DenseMatrix, SparseMatrix>("scaled_copy", Z, { { X, row_scale }, { Z, -row_scale } }, 0.0));
 
   return StandardBuilder(parameters)
-      .SetSystem(System(gas_phase))
+      .SetGasPhase(gas_phase)
       .SetConstraints(std::move(constraints))
       .SetReorderState(false)
       .Build();
@@ -163,7 +166,8 @@ TEST(ConstraintInitialization, MildlyInconsistentICsCorrected)
   EXPECT_GT(result.stats_.constraint_init_iterations_, micm::Bool(false));
 
   // After solve, the constraint should be satisfied: C ≈ K_eq * B
-  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at("B_C_eq")];
+  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at(
+      FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"))];
   micm::Real residual = K_eq_actual * state.variables_[0][B_idx] - state.variables_[0][C_idx];
   EXPECT_NEAR(residual, 0.0, 1.0e-6);
 }
@@ -200,7 +204,8 @@ TEST(ConstraintInitialization, SeverelyInconsistentICsConverge)
   EXPECT_EQ(result.state_, SolverState::Converged);
 
   // Constraint should be satisfied after initialization + solve
-  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at("B_C_eq")];
+  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at(
+      FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"))];
   micm::Real residual = K_eq_actual * state.variables_[0][B_idx] - state.variables_[0][C_idx];
   EXPECT_NEAR(residual, 0.0, 1.0e-6);
 }
@@ -236,8 +241,9 @@ TEST(ConstraintInitialization, ScaledConstraintRowsSolveIdenticallyThroughSolve)
                       .Build();
 
     std::vector<Constraint<DenseMatrix, SparseMatrix>> constraints;
-    constraints.emplace_back(LinearConstraint<DenseMatrix, SparseMatrix>(
-        "mass", C, std::vector<StoichSpecies>{ { A, scale }, { B, scale }, { C, scale } }, scale * TOTAL));
+    constraints.emplace_back(
+        LinearConstraint<DenseMatrix, SparseMatrix>(
+            "mass", C, std::vector<StoichSpecies>{ { A, scale }, { B, scale }, { C, scale } }, scale * TOTAL));
 
     auto options = RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
     if constexpr (!std::is_same_v<micm::Real, double>)
@@ -245,7 +251,7 @@ TEST(ConstraintInitialization, ScaledConstraintRowsSolveIdenticallyThroughSolve)
       options.h_start_ = 1.0e-6;
     }
     auto solver = StandardBuilder(options)
-                      .SetSystem(System(gas_phase))
+                      .SetGasPhase(gas_phase)
                       .SetReactions({ rxn })
                       .SetConstraints(std::move(constraints))
                       .SetReorderState(false)
@@ -302,7 +308,7 @@ TEST(ConstraintInitialization, PureODESystemUnaffected)
     options.h_start_ = 1.0e-6;
   }
   auto solver = CpuSolverBuilder<RosenbrockSolverParameters>(options)
-                    .SetSystem(System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn })
                     .SetReorderState(false)
                     .Build();
@@ -369,7 +375,8 @@ TEST(ConstraintInitialization, MultiCellSystems)
   EXPECT_EQ(result.state_, SolverState::Converged);
 
   // Verify constraint satisfied in all cells after solve
-  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at("B_C_eq")];
+  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at(
+      FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"))];
   for (micm::Index i = 0; i < 3; ++i)
   {
     micm::Real residual = K_eq_actual * state.variables_[i][B_idx] - state.variables_[i][C_idx];
@@ -415,7 +422,8 @@ TEST(ConstraintInitialization, SubsequentSolveCallsReinitialize)
   EXPECT_EQ(result2.state_, SolverState::Converged);
 
   // Constraint should be re-satisfied after second solve
-  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at("B_C_eq")];
+  micm::Real K_eq_actual = state.custom_rate_parameters_[0][state.custom_rate_parameter_map_.at(
+      FindConstraintParameter(state.custom_rate_parameter_map_, "B_C_eq"))];
   micm::Real residual = K_eq_actual * state.variables_[0][B_idx] - state.variables_[0][C_idx];
   EXPECT_NEAR(residual, 0.0, 1.0e-6);
 }
@@ -438,15 +446,16 @@ auto BuildSquaredConstraintSolver(const RosenbrockSolverParameters& parameters)
   const Phase gas_phase{ "gas", std::vector<PhaseSpecies>{ B, C } };
 
   std::vector<Constraint<DenseMatrix, SparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, SparseMatrix>(
-      "squared",
-      C,
-      std::vector<StoichSpecies>{ { B, 1.0 } },
-      std::vector<StoichSpecies>{ { C, 2.0 } },
-      { .K_HLC_ref_ = 2.0, .delta_H_ = 0.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, SparseMatrix>(
+          "squared",
+          C,
+          std::vector<StoichSpecies>{ { B, 1.0 } },
+          std::vector<StoichSpecies>{ { C, 2.0 } },
+          { .K_HLC_ref_ = 2.0, .delta_H_ = 0.0 }));
 
   return StandardBuilder(parameters)
-      .SetSystem(System(gas_phase))
+      .SetGasPhase(gas_phase)
       .SetConstraints(std::move(constraints))
       .SetReorderState(false)
       .Build();
@@ -483,17 +492,17 @@ TEST(ConstraintInitialization, FailedInitializationRestoresCallerState)
   EXPECT_EQ(state.variables_[0][B_idx], B_in);
 }
 
-/// @brief A converged projection still returns the corrected state, not the snapshot
+/// @brief A cold start needs damping to converge within the default Newton-update budget.
 TEST(ConstraintInitialization, SuccessfulInitializationKeepsTheCorrection)
 {
-  const auto parameters = RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
+  auto parameters = RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   auto solver = BuildSquaredConstraintSolver(parameters);
   auto state = solver.GetState(1);
 
   const auto B_idx = state.variable_map_.at("B");
   const auto C_idx = state.variable_map_.at("C");
   state.variables_[0][B_idx] = 0.5;
-  state.variables_[0][C_idx] = 100.0;
+  state.variables_[0][C_idx] = 1.0e-6;
   state.conditions_[0].temperature_ = 298.15;
   state.conditions_[0].pressure_ = 101325.0;
   solver.UpdateStateParameters(state);
@@ -507,6 +516,17 @@ TEST(ConstraintInitialization, SuccessfulInitializationKeepsTheCorrection)
   // Converged means the remaining correction is a tenth of the state-error scale, which with the
   // default absolute tolerance of 1e-3 leaves C within ~1e-4 of the manifold, not within roundoff.
   EXPECT_NEAR(state.variables_[0][C_idx], 1.0, 1.0e-3);
+  for (const micm::Index backtracks : { 0, 2 })
+  {
+    parameters.constraint_init_max_backtracks_ = backtracks;
+    state.variables_[0][C_idx] = 1.0e-6;
+    state.variables_.CopyToDevice();
+    stats = {};
+    EXPECT_EQ(solver.solver_.InitializeConstraints(state, parameters, stats), SolverState::ConstraintInitializationFailed);
+    state.variables_.CopyToHost();
+    EXPECT_EQ(state.variables_[0][B_idx], micm::Real(0.5));
+    EXPECT_EQ(state.variables_[0][C_idx], micm::Real(1.0e-6));
+  }
 }
 
 /// @brief The weighted Newton-correction measure is invariant to complete constraint-row scaling

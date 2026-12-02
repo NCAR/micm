@@ -65,33 +65,37 @@ namespace
             {
               return 2;
             }
-            else if constexpr (std::is_same_v<T, BranchedRateConstantParameters>)
+            else if constexpr (std::is_same_v<T, TernaryChemicalActivationJPL19Parameters>)
             {
               return 3;
             }
-            else if constexpr (std::is_same_v<T, TunnelingRateConstantParameters>)
+            else if constexpr (std::is_same_v<T, BranchedRateConstantParameters>)
             {
               return 4;
             }
-            else if constexpr (std::is_same_v<T, TaylorSeriesRateConstantParameters>)
+            else if constexpr (std::is_same_v<T, TunnelingRateConstantParameters>)
             {
               return 5;
             }
-            else if constexpr (std::is_same_v<T, ReversibleRateConstantParameters>)
+            else if constexpr (std::is_same_v<T, TaylorSeriesRateConstantParameters>)
             {
               return 6;
             }
-            else if constexpr (std::is_same_v<T, UserDefinedRateConstantParameters>)
+            else if constexpr (std::is_same_v<T, ReversibleRateConstantParameters>)
             {
               return 7;
             }
-            else if constexpr (std::is_same_v<T, SurfaceRateConstantParameters>)
+            else if constexpr (std::is_same_v<T, UserDefinedRateConstantParameters>)
             {
               return 8;
             }
-            else
+            else if constexpr (std::is_same_v<T, SurfaceRateConstantParameters>)
             {
               return 9;
+            }
+            else
+            {
+              return 10;
             }
           },
           p.process_.rate_constant_);
@@ -113,42 +117,48 @@ TEST(ReactionRateConstantStore, OffsetsAreContiguousCumulativeSizes)
   Phase gas{ "gas", { PhaseSpecies(a), PhaseSpecies(b), gas_c } };
 
   std::vector<Process> procs;
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(ArrheniusRateConstantParameters{})
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(ArrheniusRateConstantParameters{})
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(TroeRateConstantParameters{ .k0_A_ = 1.0, .kinf_A_ = 1.0 })
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(TunnelingRateConstantParameters{})
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(UserDefinedRateConstantParameters{ .label_ = "ud1" })
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ c })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(SurfaceRateConstantParameters{ .label_ = "surf1", .phase_species_ = gas_c })
-                      .SetPhase(gas)
-                      .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(ArrheniusRateConstantParameters{})
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(ArrheniusRateConstantParameters{})
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(TroeRateConstantParameters{ .k0_A_ = 1.0, .kinf_A_ = 1.0 })
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(TunnelingRateConstantParameters{})
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(UserDefinedRateConstantParameters{ .label_ = "ud1" })
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ c })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(SurfaceRateConstantParameters{ .label_ = "surf1", .phase_species_ = gas_c })
+          .SetPhase(gas)
+          .Build());
 
   SortByTypeOrder(procs);
   auto store = ReactionRateConstantStore<DenseMatrixPolicy>::BuildFrom(procs);
@@ -167,6 +177,7 @@ TEST(ReactionRateConstantStore, OffsetsAreContiguousCumulativeSizes)
   // Verify cumulative offsets
   EXPECT_EQ(store.TroeOffset(), 2u);
   EXPECT_EQ(store.TernaryOffset(), 3u);
+  EXPECT_EQ(store.TernaryJPL19Offset(), 3u);
   EXPECT_EQ(store.BranchedOffset(), 3u);
   EXPECT_EQ(store.TunnelingOffset(), 3u);
   EXPECT_EQ(store.TaylorOffset(), 4u);
@@ -436,36 +447,41 @@ TEST(ReactionRateConstantStore, TotalRateConstantsMatchesProcessCount)
   SurfaceRateConstantParameters surf{ .label_ = "surf", .phase_species_ = gas_c };
 
   std::vector<Process> procs;
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(ArrheniusRateConstantParameters{})
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(TroeRateConstantParameters{ .k0_A_ = 1.0, .kinf_A_ = 1.0 })
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(UserDefinedRateConstantParameters{ .label_ = "ud" })
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ c })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(surf)
-                      .SetPhase(gas)
-                      .Build());
-  procs.push_back(ChemicalReactionBuilder()
-                      .SetReactants({ a })
-                      .SetProducts({ StoichSpecies(b, 1) })
-                      .SetRateConstant(lam)
-                      .SetPhase(gas)
-                      .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(ArrheniusRateConstantParameters{})
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(TroeRateConstantParameters{ .k0_A_ = 1.0, .kinf_A_ = 1.0 })
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(UserDefinedRateConstantParameters{ .label_ = "ud" })
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ c })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(surf)
+          .SetPhase(gas)
+          .Build());
+  procs.push_back(
+      ChemicalReactionBuilder()
+          .SetReactants({ a })
+          .SetProducts({ StoichSpecies(b, 1) })
+          .SetRateConstant(lam)
+          .SetPhase(gas)
+          .Build());
 
   SortByTypeOrder(procs);
   auto store = ReactionRateConstantStore<DenseMatrixPolicy>::BuildFrom(procs);

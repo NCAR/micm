@@ -4,8 +4,51 @@
 #include <micm/solver/external_model_dispatcher.hpp>
 #include <micm/util/types.hpp>
 
+#include <set>
+#include <string>
+
 namespace micm
 {
+  template<
+      class SolverParametersPolicy,
+      class DenseMatrixPolicy,
+      class SparseMatrixPolicy,
+      class RatesPolicy,
+      class LuDecompositionPolicy,
+      class LinearSolverPolicy,
+      class StatePolicy,
+      class... ExternalModels>
+  inline void SolverBuilder<
+      SolverParametersPolicy,
+      DenseMatrixPolicy,
+      SparseMatrixPolicy,
+      RatesPolicy,
+      LuDecompositionPolicy,
+      LinearSolverPolicy,
+      StatePolicy,
+      ExternalModels...>::DuplicateSpeciesCheck() const
+  {
+    std::set<std::string> seen;
+    std::set<std::string> duplicates;
+    for (const auto& name : this->MergedUniqueNames())
+    {
+      if (!seen.insert(name).second)
+      {
+        duplicates.insert(name);
+      }
+    }
+    if (!duplicates.empty())
+    {
+      std::string err_msg = "Duplicate species in chemical system:";
+      for (const auto& species : duplicates)
+      {
+        err_msg += " '" + species + "'";
+      }
+      err_msg += ".";
+      throw MicmException(MICM_ERROR_CATEGORY_SOLVER, MICM_SOLVER_ERROR_CODE_DUPLICATE_SPECIES, err_msg);
+    }
+  }
+
   template<
       class SolverParametersPolicy,
       class DenseMatrixPolicy,
@@ -220,7 +263,7 @@ namespace micm
       SetAbsoluteTolerances(std::vector<Real>& tolerances, const std::unordered_map<std::string, Index>& species_map) const
   {
     tolerances = std::vector<Real>(species_map.size(), 1e-3);
-    for (const auto& phase_species : system_.gas_phase_.phase_species_)
+    for (const auto& phase_species : gas_phase_.phase_species_)
     {
       const auto& species = phase_species.species_;
       if (species.HasProperty("absolute tolerance"))
@@ -249,12 +292,6 @@ namespace micm
       StatePolicy,
       ExternalModels...>::Build()
   {
-    if (!valid_system_)
-    {
-      throw MicmException(
-          MICM_ERROR_CATEGORY_SOLVER, MICM_SOLVER_ERROR_CODE_MISSING_CHEMICAL_SYSTEM, "Missing chemical system.");
-    }
-
     Index number_of_species = this->MergedStateSize();
     if (number_of_species == 0)
     {
@@ -263,6 +300,8 @@ namespace micm
           MICM_SOLVER_ERROR_CODE_MISSING_CHEMICAL_SPECIES,
           "Provided chemical system contains no species.");
     }
+
+    this->DuplicateSpeciesCheck();
 
     // Constraints are not supported with CUDA matrix policies
     constexpr bool is_cuda_policy = requires(DenseMatrixPolicy m) {
@@ -282,7 +321,7 @@ namespace micm
     }
 
     using InnerConstraintSet = ConstraintSet<DenseMatrixPolicy, SparseMatrixPolicy>;
-    using RatesBundleType = RatesBundle<RatesPolicy, ExternalModels...>;
+    using RatesBundleType = RatesBundle<RatesPolicy, DenseMatrixPolicy, SparseMatrixPolicy, ExternalModels...>;
     using ConstraintBundleType = ConstraintBundle<InnerConstraintSet, ExternalModels...>;
     using SolverPolicy =
         typename SolverParametersPolicy::template SolverType<RatesBundleType, LinearSolverPolicy, ConstraintBundleType>;
@@ -312,33 +351,37 @@ namespace micm
                   {
                     return 2;
                   }
-                  else if constexpr (std::is_same_v<T, BranchedRateConstantParameters>)
+                  else if constexpr (std::is_same_v<T, TernaryChemicalActivationJPL19Parameters>)
                   {
                     return 3;
                   }
-                  else if constexpr (std::is_same_v<T, TunnelingRateConstantParameters>)
+                  else if constexpr (std::is_same_v<T, BranchedRateConstantParameters>)
                   {
                     return 4;
                   }
-                  else if constexpr (std::is_same_v<T, TaylorSeriesRateConstantParameters>)
+                  else if constexpr (std::is_same_v<T, TunnelingRateConstantParameters>)
                   {
                     return 5;
                   }
-                  else if constexpr (std::is_same_v<T, ReversibleRateConstantParameters>)
+                  else if constexpr (std::is_same_v<T, TaylorSeriesRateConstantParameters>)
                   {
                     return 6;
                   }
-                  else if constexpr (std::is_same_v<T, UserDefinedRateConstantParameters>)
+                  else if constexpr (std::is_same_v<T, ReversibleRateConstantParameters>)
                   {
                     return 7;
                   }
-                  else if constexpr (std::is_same_v<T, SurfaceRateConstantParameters>)
+                  else if constexpr (std::is_same_v<T, UserDefinedRateConstantParameters>)
                   {
                     return 8;
                   }
+                  else if constexpr (std::is_same_v<T, SurfaceRateConstantParameters>)
+                  {
+                    return 9;
+                  }
                   else
                   {
-                    return 9;  // LambdaRateConstantParameters
+                    return 10;  // LambdaRateConstantParameters
                   }
                 },
                 p.process_.rate_constant_);
@@ -372,7 +415,6 @@ namespace micm
       auto constraints = constraints_;
       constraint_set = InnerConstraintSet(std::move(constraints), species_map);
 
-      constraint_set.SetUniqueParameterNames();
       for (const auto& label : constraint_set.GetParameterNames())
       {
         if (params_map.count(label) > 0)
@@ -610,14 +652,26 @@ namespace micm
             using M = std::decay_t<decltype(model)>;
             if constexpr (HasProcesses<M>)
             {
-              if constexpr (requires { model.FinalizeProcessSetup(params_map, species_map, jacobian); })
+              if constexpr (requires {
+                              model.template FinalizeProcessSetup<DenseMatrixPolicy>(params_map, species_map, jacobian);
+                            })
+              {
+                model.template FinalizeProcessSetup<DenseMatrixPolicy>(params_map, species_map, jacobian);
+              }
+              else if constexpr (requires { model.FinalizeProcessSetup(params_map, species_map, jacobian); })
               {
                 model.FinalizeProcessSetup(params_map, species_map, jacobian);
               }
             }
             if constexpr (HasConstraints<M>)
             {
-              if constexpr (requires { model.FinalizeConstraintSetup(params_map, species_map, jacobian); })
+              if constexpr (requires {
+                              model.template FinalizeConstraintSetup<DenseMatrixPolicy>(params_map, species_map, jacobian);
+                            })
+              {
+                model.template FinalizeConstraintSetup<DenseMatrixPolicy>(params_map, species_map, jacobian);
+              }
+              else if constexpr (requires { model.FinalizeConstraintSetup(params_map, species_map, jacobian); })
               {
                 model.FinalizeConstraintSetup(params_map, species_map, jacobian);
               }
@@ -628,6 +682,24 @@ namespace micm
         *shared_models);
 
     RatesBundleType rates_bundle(std::move(rates), shared_models);
+
+    // The rates bundle sets the external process terms in algebraic rows to zero at solve time,
+    // so that these rows hold only the constraint terms.
+    if (!algebraic_variable_ids.empty())
+    {
+      std::set<Index> algebraic_jacobian_flat_ids;
+      for (const auto& ps : external_process_sets_)
+      {
+        for (const auto& [row, column] : ps.non_zero_jacobian_elements_func_(species_map))
+        {
+          if (algebraic_variable_ids.count(row) > 0)
+          {
+            algebraic_jacobian_flat_ids.insert(jacobian.VectorIndex(0, row, column));
+          }
+        }
+      }
+      rates_bundle.SetAlgebraicRows(algebraic_variable_ids, algebraic_jacobian_flat_ids);
+    }
     ConstraintBundleType constraint_bundle(std::move(constraint_set), shared_models, constraint_active_mask);
 
     StateParameters state_parameters = { .number_of_species_ = number_of_species,
@@ -647,7 +719,7 @@ namespace micm
         state_parameters,
         options,
         reactions_,
-        system_);
+        gas_phase_);
   }
 
 }  // namespace micm

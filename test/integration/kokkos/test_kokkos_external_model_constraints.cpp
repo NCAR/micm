@@ -431,11 +431,9 @@ TEST(ExternalModelConstraints, AddExternalModelWithConstraints)
   micm::Real total = 1.0;
   StubAerosolWithConstraints aerosol(0.01, total);
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({})
                     .AddExternalModel(aerosol)
                     .SetReorderState(false)
@@ -463,11 +461,9 @@ TEST(ExternalModelConstraints, AddExternalModelProcessOnly)
   // No total_mass → constraints disabled
   StubAerosolWithConstraints aerosol(0.01);
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({})
                     .AddExternalModel(aerosol)
                     .SetReorderState(false)
@@ -493,11 +489,9 @@ TEST(ExternalModelConstraints, DAESolveEnforcesConservation)
   micm::Real k = 0.1;
   StubAerosolWithConstraints aerosol(k, total);
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({})
                     .AddExternalModel(aerosol)
                     .SetReorderState(false)
@@ -526,6 +520,64 @@ TEST(ExternalModelConstraints, DAESolveEnforcesConservation)
   }
 }
 
+/// @brief Algebraic rows hold only the constraint terms, not the external process terms.
+///
+/// StubAerosolWithConstraints has the process A_GAS -> A_AQ at rate k and the constraint
+/// [A_GAS] + [A_AQ] - total = 0 in the A_AQ row. The process also writes into the A_AQ row.
+/// After the rates and the constraints run in the Rosenbrock sequence, the A_AQ row must
+/// match the constraint only, and the A_GAS row must keep the process terms.
+TEST(ExternalModelConstraints, AlgebraicRowHoldsOnlyConstraintTerms)
+{
+  auto A_GAS = micm::Species("A_GAS");
+  micm::Phase gas_phase{ "gas", { A_GAS } };
+
+  const micm::Real k = 10.0;
+  const micm::Real total = 1.0;
+  StubAerosolWithConstraints aerosol(k, total);
+
+  auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
+  auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
+                    .SetGasPhase(gas_phase)
+                    .SetReactions({})
+                    .SetReorderState(false)
+                    .AddExternalModel(aerosol)
+                    .Build();
+
+  auto state = solver.GetState(1);
+  const auto i_gas = state.variable_map_.at("A_GAS");
+  const auto i_aq = state.variable_map_.at("AEROSOL.A_AQ");
+  const micm::Real gas = 0.7;
+  const micm::Real aq = 0.2;
+  state.variables_[0][i_gas] = gas;
+  state.variables_[0][i_aq] = aq;
+  state.variables_.CopyToDevice();
+  state.custom_rate_parameters_.CopyToDevice();
+
+  const auto& rates = solver.solver_.rates_;
+  const auto& constraints = solver.solver_.constraints_;
+  constexpr micm::Real tol = std::is_same_v<micm::Real, double> ? 1.0e-12 : 1.0e-6;
+
+  // Forcing
+  std::remove_cvref_t<decltype(state.variables_)> forcing(1, state.state_size_, 0.0);
+  forcing.Fill(0);
+  rates.AddForcingTerms(state, state.variables_, forcing);
+  constraints.AddForcingTerms(state.variables_, state.custom_rate_parameters_, forcing);
+  forcing.CopyToHost();
+
+  EXPECT_NEAR(forcing[0][i_gas], -k * gas, tol);
+  EXPECT_NEAR(forcing[0][i_aq], gas + aq - total, tol);
+
+  // Jacobian (the solver stores -J)
+  state.jacobian_.Fill(0);
+  rates.SubtractJacobianTerms(state, state.variables_, state.jacobian_);
+  constraints.SubtractJacobianTerms(state.variables_, state.custom_rate_parameters_, state.jacobian_);
+  state.jacobian_.CopyToHost();
+
+  EXPECT_NEAR(state.jacobian_[0][i_gas][i_gas], k, tol);
+  EXPECT_NEAR(state.jacobian_[0][i_aq][i_gas], -1.0, tol) << "External process term is still in the algebraic row";
+  EXPECT_NEAR(state.jacobian_[0][i_aq][i_aq], -1.0, tol);
+}
+
 /// @brief Verify that external model constraints combine with built-in SetConstraints
 TEST(ExternalModelConstraints, CombinedBuiltInAndExternalConstraints)
 {
@@ -540,12 +592,13 @@ TEST(ExternalModelConstraints, CombinedBuiltInAndExternalConstraints)
   // Built-in constraint: B <-> C equilibrium
   micm::Real K_eq = 5.0;
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<micm::StoichSpecies>{ { B, 1.0 } },
-      std::vector<micm::StoichSpecies>{ { C, 1.0 } },
-      { K_eq, 0.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<micm::StoichSpecies>{ { B, 1.0 } },
+          std::vector<micm::StoichSpecies>{ { C, 1.0 } },
+          { K_eq, 0.0 }));
 
   // Process: A_GAS -> B
   micm::Real k_rxn = 0.05;
@@ -556,11 +609,9 @@ TEST(ExternalModelConstraints, CombinedBuiltInAndExternalConstraints)
                           .SetPhase(gas_phase)
                           .Build();
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn })
                     .SetConstraints(std::move(constraints))
                     .AddExternalModel(aerosol)
@@ -587,12 +638,10 @@ TEST(ExternalModelConstraints, AddExternalModelOnlyStandardRosenbrock)
 
   StubAerosolWithConstraints aerosol(0.01);
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   // Add only processes (constraints are not enabled with standard Rosenbrock parameters)
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({})
                     .AddExternalModel(aerosol)
                     .SetReorderState(false)
@@ -611,11 +660,9 @@ TEST(ExternalModelConstraints, AddExternalModelConstraintsOnly)
   micm::Real total = 1.0;
   StubAerosolWithConstraints aerosol(0.01, total);
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({})
                     .AddExternalModel(aerosol)
                     .SetReorderState(false)
@@ -652,11 +699,9 @@ TEST(ExternalModelConstraints, MultiGridCell)
   micm::Real total = 1.0;
   StubAerosolWithConstraints aerosol(0.1, total);
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({})
                     .AddExternalModel(aerosol)
                     .SetReorderState(false)
@@ -754,7 +799,7 @@ namespace
 
     auto options = micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
     auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                      .SetSystem(micm::System(gas_phase))
+                      .SetGasPhase(gas_phase)
                       .SetReactions({ rxn_ab, rxn_bc, rxn_cb })
                       .SetReorderState(false)
                       .Build();
@@ -810,7 +855,7 @@ namespace
 
     auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
     auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                      .SetSystem(micm::System(gas_phase))
+                      .SetGasPhase(gas_phase)
                       .SetReactions({ rxn_ab })
                       .AddExternalModel(eq_model)
                       .SetReorderState(false)
@@ -863,7 +908,7 @@ namespace
 
     auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
     auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                      .SetSystem(micm::System(gas_phase))
+                      .SetGasPhase(gas_phase)
                       .SetReactions({ rxn_ab })
                       .AddExternalModel(eq_model)
                       .SetReorderState(false)
@@ -970,16 +1015,17 @@ TEST(ExternalModelConstraints, BuiltInVsExternalModelConstraintStepByStep)
 
   // Built-in constraint solver
   std::vector<Constraint<DenseMatrix, StdSparseMatrix>> constraints;
-  constraints.emplace_back(EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<micm::StoichSpecies>{ { B, 1.0 } },
-      std::vector<micm::StoichSpecies>{ { C, 1.0 } },
-      { K_EQ, 0.0 }));
+  constraints.emplace_back(
+      EquilibriumConstraint<DenseMatrix, StdSparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<micm::StoichSpecies>{ { B, 1.0 } },
+          std::vector<micm::StoichSpecies>{ { C, 1.0 } },
+          { K_EQ, 0.0 }));
 
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto builtin_solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                            .SetSystem(micm::System(gas_phase))
+                            .SetGasPhase(gas_phase)
                             .SetReactions({ rxn_ab })
                             .SetConstraints(std::move(constraints))
                             .SetReorderState(false)
@@ -988,7 +1034,7 @@ TEST(ExternalModelConstraints, BuiltInVsExternalModelConstraintStepByStep)
   // External model constraint solver
   EquilibriumConstraintModel eq_model("B", "C", K_EQ);
   auto ext_solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                        .SetSystem(micm::System(gas_phase))
+                        .SetGasPhase(gas_phase)
                         .SetReactions({ rxn_ab })
                         .AddExternalModel(eq_model)
                         .SetReorderState(false)
@@ -1071,8 +1117,6 @@ TEST(ExternalModelConstraints, MultiEquilibriumKineticVsComposedConstraints)
   auto D = micm::Species("D");
   micm::Phase gas_phase{ "gas", { A, B, C, D } };
 
-  auto system = micm::System(gas_phase);
-
   // ── Kinetic system ──
   micm::Process rxn_ab = micm::ChemicalReactionBuilder()
                              .SetReactants({ A })
@@ -1107,7 +1151,7 @@ TEST(ExternalModelConstraints, MultiEquilibriumKineticVsComposedConstraints)
 
   auto kin_options = micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters();
   auto kin_solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(kin_options)
-                        .SetSystem(system)
+                        .SetGasPhase(gas_phase)
                         .SetReactions({ rxn_ab, rxn_bc, rxn_cb, rxn_bd, rxn_db })
                         .SetReorderState(false)
                         .Build();
@@ -1119,7 +1163,7 @@ TEST(ExternalModelConstraints, MultiEquilibriumKineticVsComposedConstraints)
 
   auto dae_options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto ext_solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(dae_options)
-                        .SetSystem(system)
+                        .SetGasPhase(gas_phase)
                         .SetReactions({ rxn_ab })
                         .AddExternalModel(eq_bc)
                         .AddExternalModel(eq_bd)
@@ -1215,13 +1259,11 @@ TEST(ExternalModelConstraints, ProcessJacobianElementInAlgebraicRowSurvivesFilte
   micm::Real k = 0.1;
   StubAerosolWithSolvent aerosol(k, total);
 
-  auto system = micm::System(gas_phase);
-
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
 
   // This Build() call would throw "Zero element access" without the fix
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions({})
                     .AddExternalModel(aerosol)
                     .SetReorderState(false)
@@ -1582,7 +1624,7 @@ TEST(ExternalModelConstraints, TemperatureDependentConstraintParameter)
 
   auto options = micm::RosenbrockSolverParameters::FourStageDifferentialAlgebraicRosenbrockParameters();
   auto solver = micm::KokkosSolverBuilder<micm::RosenbrockSolverParameters>(options)
-                    .SetSystem(micm::System(gas_phase))
+                    .SetGasPhase(gas_phase)
                     .SetReactions({ rxn_ab })
                     .AddExternalModel(eq_model)
                     .SetReorderState(false)

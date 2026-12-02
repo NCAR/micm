@@ -119,7 +119,6 @@ int main(const int argc, const char *argv[])
 
   Phase gas_phase{ "gas", std::vector<PhaseSpecies>{ foo, bar, baz } };
 
-  System chemical_system{ gas_phase };
 
   Process r1 = ChemicalReactionBuilder()
                    .SetReactants({ foo })
@@ -138,7 +137,7 @@ int main(const int argc, const char *argv[])
   std::vector<Process> reactions{ r1, r2 };
 
   auto solver = micm::CpuSolverBuilder<micm::RosenbrockSolverParameters>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters())
-                    .SetSystem(chemical_system)
+                    .SetGasPhase(gas_phase)
                     .SetReactions(reactions)
                     .Build();
 
@@ -165,7 +164,7 @@ You can also [run this example on Compiler Explorer](https://godbolt.org/z/Khjoa
 
 To build and run the example using GNU (assuming the default install location):
 ```
-g++ -o foo_chem foo_chem.cpp -I/usr/local/micm-3.13.0/include -std=c++20
+g++ -o foo_chem foo_chem.cpp -I/usr/local/micm-3.15.0/include -std=c++20
 ./foo_chem
 ```
 

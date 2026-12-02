@@ -86,14 +86,15 @@ void TestNormalizedErrorIncludesAllVariables(SolverBuilderPolicy builder, micm::
   using DenseMatrix = SolverBuilderPolicy::DenseMatrixPolicyType;
   using SparseMatrix = SolverBuilderPolicy::SparseMatrixPolicyType;
   std::vector<micm::Constraint<DenseMatrix, SparseMatrix>> constraints;
-  constraints.emplace_back(micm::EquilibriumConstraint<DenseMatrix, SparseMatrix>(
-      "B_C_eq",
-      C,
-      std::vector<micm::StoichSpecies>{ micm::StoichSpecies(B, 1.0) },
-      std::vector<micm::StoichSpecies>{ micm::StoichSpecies(C, 1.0) },
-      { .K_HLC_ref_ = 10.0, .delta_H_ = -2400.0 }));
+  constraints.emplace_back(
+      micm::EquilibriumConstraint<DenseMatrix, SparseMatrix>(
+          "B_C_eq",
+          C,
+          std::vector<micm::StoichSpecies>{ micm::StoichSpecies(B, 1.0) },
+          std::vector<micm::StoichSpecies>{ micm::StoichSpecies(C, 1.0) },
+          { .K_HLC_ref_ = 10.0, .delta_H_ = -2400.0 }));
 
-  auto solver = builder.SetSystem(micm::System(gas_phase))
+  auto solver = builder.SetGasPhase(gas_phase)
                     .SetReactions({ reaction })
                     .SetConstraints(std::move(constraints))
                     .SetReorderState(false)
@@ -170,7 +171,7 @@ TEST(RosenbrockSolver, CanSetTolerances)
   {
     auto solver = micm::CpuSolverBuilder<micm::RosenbrockSolverParameters>(
                       micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters())
-                      .SetSystem(micm::System(gas_phase))
+                      .SetGasPhase(gas_phase)
                       .SetReactions(std::vector<micm::Process>{ r1 })
                       .Build();
     auto state = solver.GetState(number_of_grid_cells);

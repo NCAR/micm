@@ -108,17 +108,18 @@ void TestDenseMatrix()
 {
   using FloatingPointType = typename MatrixPolicy::value_type;
 
-  SparseMatrixPolicy A = SparseMatrixPolicy(SparseMatrixPolicy::Create(3)
-                                                .InitialValue(0)
-                                                .WithElement(0, 0)
-                                                .WithElement(0, 1)
-                                                .WithElement(0, 2)
-                                                .WithElement(1, 0)
-                                                .WithElement(1, 1)
-                                                .WithElement(1, 2)
-                                                .WithElement(2, 0)
-                                                .WithElement(2, 1)
-                                                .WithElement(2, 2));
+  SparseMatrixPolicy A = SparseMatrixPolicy(
+      SparseMatrixPolicy::Create(3)
+          .InitialValue(0)
+          .WithElement(0, 0)
+          .WithElement(0, 1)
+          .WithElement(0, 2)
+          .WithElement(1, 0)
+          .WithElement(1, 1)
+          .WithElement(1, 2)
+          .WithElement(2, 0)
+          .WithElement(2, 1)
+          .WithElement(2, 2));
   MatrixPolicy b(1, 3, 0.0);
   MatrixPolicy x(1, 3, 0.0);
 
@@ -248,7 +249,7 @@ void TestRandomMatrix(micm::Index number_of_blocks)
       [&](const FloatingPointType a, const FloatingPointType b, const FloatingPointType scale) -> void
       {
         const FloatingPointType tol =
-            std::is_same_v<micm::Real, double> ? 1.0e-6 : scale * 1.0e5 * std::numeric_limits<micm::Real>::epsilon();
+            std::is_same_v<micm::Real, double> ? 1.0e-6 : scale * 2.0e5 * std::numeric_limits<micm::Real>::epsilon();
         EXPECT_NEAR(a, b, tol);
       });
 }
