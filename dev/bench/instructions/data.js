@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796235303667,
+  "lastUpdate": 1796236181170,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "Chapman Instruction Counts": [
@@ -1805,6 +1805,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NCAR/micm/commit/8ce955823531da4a661b0ced3cfa3bee39343536"
         },
         "date": 1796235302933,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "standard",
+            "value": 508828723,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector1",
+            "value": 507830523,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector2",
+            "value": 327232368,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector4",
+            "value": 236313874,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector8",
+            "value": 187887742,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector128",
+            "value": 143152998,
+            "unit": "instructions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kyle.shores44@gmail.com",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "52e6df89b669a350169bc7e40cdfe2e7d617d5cf",
+          "message": "Use LLVM 22 for the Windows clang job (#1126)\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-02T12:20:24-06:00",
+          "tree_id": "d98d067083bdd033fb931de4cdc49a18775b939f",
+          "url": "https://github.com/NCAR/micm/commit/52e6df89b669a350169bc7e40cdfe2e7d617d5cf"
+        },
+        "date": 1796236180830,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
