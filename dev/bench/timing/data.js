@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1794502155243,
+  "lastUpdate": 1796235306870,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "Chapman Wall-Clock Timing": [
@@ -1781,6 +1781,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "vector128",
             "value": 335.36,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kyle.shores44@gmail.com",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8ce955823531da4a661b0ced3cfa3bee39343536",
+          "message": "Release 3.15.0: set the version and update the changelog (#1124)\n\nSet the version to 3.15.0 and add the changelog\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-02T12:09:46-06:00",
+          "tree_id": "765308f0aea7af587818f35d10d23ad6ac3169be",
+          "url": "https://github.com/NCAR/micm/commit/8ce955823531da4a661b0ced3cfa3bee39343536"
+        },
+        "date": 1796235306260,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "standard",
+            "value": 1004.45,
+            "unit": "ms"
+          },
+          {
+            "name": "vector1",
+            "value": 996.28,
+            "unit": "ms"
+          },
+          {
+            "name": "vector2",
+            "value": 653.93,
+            "unit": "ms"
+          },
+          {
+            "name": "vector4",
+            "value": 430.24,
+            "unit": "ms"
+          },
+          {
+            "name": "vector8",
+            "value": 367.7,
+            "unit": "ms"
+          },
+          {
+            "name": "vector128",
+            "value": 247.09,
             "unit": "ms"
           }
         ]
