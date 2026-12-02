@@ -53,6 +53,7 @@ Welcome to MICM's documentation!
    api/index
    contributing/index
    citing_and_bibliography/index
+   changelog
 
 Indices and tables
 ==================

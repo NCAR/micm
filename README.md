@@ -164,7 +164,7 @@ You can also [run this example on Compiler Explorer](https://godbolt.org/z/Khjoa
 
 To build and run the example using GNU (assuming the default install location):
 ```
-g++ -o foo_chem foo_chem.cpp -I/usr/local/micm-3.13.0/include -std=c++20
+g++ -o foo_chem foo_chem.cpp -I/usr/local/micm-3.15.0/include -std=c++20
 ./foo_chem
 ```
 
