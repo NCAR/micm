@@ -28,16 +28,12 @@ target_include_directories(micm
     $<INSTALL_INTERFACE:include>
 )
 
-# Check for Intel compiler
-if (CMAKE_CXX_COMPILER_ID STREQUAL "Intel" OR CMAKE_CXX_COMPILER_ID STREQUAL "IntelLLVM")
-  # Set compiler flags for Intel C++
-  if (WIN32)
-    # For Windows
-    target_compile_options(micm INTERFACE "/fp:precise")
-  else ()
-    # For other operating systems (e.g., Linux, macOS)
-    target_compile_options(micm INTERFACE "-ffp-model=precise")
-  endif ()
+# Use precise floating point with Intel compilers. The generator expression
+# checks the compiler of each consumer, not the compiler that configured micm.
+if (WIN32)
+  target_compile_options(micm INTERFACE $<$<CXX_COMPILER_ID:Intel,IntelLLVM>:/fp:precise>)
+else ()
+  target_compile_options(micm INTERFACE $<$<CXX_COMPILER_ID:Intel,IntelLLVM>:-ffp-model=precise>)
 endif ()
 
 if(MICM_ENABLE_OPENMP)
