@@ -23,21 +23,14 @@ using VectorRosenbrockDoolittle = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     micm::KokkosDenseMatrix<micm::Real, L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionDoolittle<micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
-
-template<micm::Index L>
-using VectorRosenbrockMozart = micm::CpuSolverBuilder<
-    micm::RosenbrockSolverParameters,
-    micm::KokkosDenseMatrix<micm::Real, L>,
-    micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionMozart<micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
+    micm::LuDecompositionDoolittleInPlace<micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
 
 template<micm::Index L>
 using VectorRosenbrockDolittleCSC = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     micm::KokkosDenseMatrix<micm::Real, L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionDoolittle<
+    micm::LuDecompositionDoolittleInPlace<
         micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 template<micm::Index L>
@@ -45,7 +38,7 @@ using VectorRosenbrockMozartCSC = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     micm::KokkosDenseMatrix<micm::Real, L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionMozart<
+    micm::LuDecompositionMozartInPlace<
         micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 #ifdef JUST_ONE_SOLVER
@@ -76,15 +69,6 @@ auto rosenbrock_vector_doolittle_3 =
     VectorRosenbrockDoolittle<3>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
 auto rosenbrock_vector_doolittle_4 =
     VectorRosenbrockDoolittle<4>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
-
-auto rosenbrock_vector_mozart_1 =
-    VectorRosenbrockMozart<1>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
-auto rosenbrock_vector_mozart_2 =
-    VectorRosenbrockMozart<2>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
-auto rosenbrock_vector_mozart_3 =
-    VectorRosenbrockMozart<3>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
-auto rosenbrock_vector_mozart_4 =
-    VectorRosenbrockMozart<4>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
 
 auto rosenbrock_vector_doolittle_csc_1 =
     VectorRosenbrockDolittleCSC<1>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
@@ -123,10 +107,6 @@ TEST(AerosolModelIntegration, StateIncludesStubAerosolModel)
   TestStateIncludesStubAerosolModel(rosenbrock_vector_doolittle_2);
   TestStateIncludesStubAerosolModel(rosenbrock_vector_doolittle_3);
   TestStateIncludesStubAerosolModel(rosenbrock_vector_doolittle_4);
-  TestStateIncludesStubAerosolModel(rosenbrock_vector_mozart_1);
-  TestStateIncludesStubAerosolModel(rosenbrock_vector_mozart_2);
-  TestStateIncludesStubAerosolModel(rosenbrock_vector_mozart_3);
-  TestStateIncludesStubAerosolModel(rosenbrock_vector_mozart_4);
   TestStateIncludesStubAerosolModel(rosenbrock_vector_doolittle_csc_1);
   TestStateIncludesStubAerosolModel(rosenbrock_vector_doolittle_csc_2);
   TestStateIncludesStubAerosolModel(rosenbrock_vector_doolittle_csc_3);
@@ -156,10 +136,6 @@ TEST(AerosolModelIntegration, CanUpdateStateWithStubAerosolModel)
   TestUpdateStateWithStubAerosolModel(rosenbrock_vector_doolittle_2);
   TestUpdateStateWithStubAerosolModel(rosenbrock_vector_doolittle_3);
   TestUpdateStateWithStubAerosolModel(rosenbrock_vector_doolittle_4);
-  TestUpdateStateWithStubAerosolModel(rosenbrock_vector_mozart_1);
-  TestUpdateStateWithStubAerosolModel(rosenbrock_vector_mozart_2);
-  TestUpdateStateWithStubAerosolModel(rosenbrock_vector_mozart_3);
-  TestUpdateStateWithStubAerosolModel(rosenbrock_vector_mozart_4);
   TestUpdateStateWithStubAerosolModel(rosenbrock_vector_doolittle_csc_1);
   TestUpdateStateWithStubAerosolModel(rosenbrock_vector_doolittle_csc_2);
   TestUpdateStateWithStubAerosolModel(rosenbrock_vector_doolittle_csc_3);
@@ -189,10 +165,6 @@ TEST(AerosolModelIntegration, CanUpdateMultiCellStateWithStubAerosolModel)
   TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_doolittle_2);
   TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_doolittle_3);
   TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_doolittle_4);
-  TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_mozart_1);
-  TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_mozart_2);
-  TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_mozart_3);
-  TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_mozart_4);
   TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_doolittle_csc_1);
   TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_doolittle_csc_2);
   TestUpdateMultiCellStateWithStubAerosolModel(rosenbrock_vector_doolittle_csc_3);
@@ -222,10 +194,6 @@ TEST(AerosolModelIntegration, CanCalculateSingleGridCellForcingWithStubAerosolMo
   TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_doolittle_2);
   TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_doolittle_3);
   TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_doolittle_4);
-  TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_mozart_1);
-  TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_mozart_2);
-  TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_mozart_3);
-  TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_mozart_4);
   TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_doolittle_csc_1);
   TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_doolittle_csc_2);
   TestSingleCellForcingWithStubAerosolModel(rosenbrock_vector_doolittle_csc_3);
@@ -255,10 +223,6 @@ TEST(AerosolModelIntegration, CanCalculateSingleGridCellJacobianWithStubAerosolM
   TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_doolittle_2);
   TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_doolittle_3);
   TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_doolittle_4);
-  TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_mozart_1);
-  TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_mozart_2);
-  TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_mozart_3);
-  TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_mozart_4);
   TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_doolittle_csc_1);
   TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_doolittle_csc_2);
   TestSingleCellJacobianWithStubAerosolModel(rosenbrock_vector_doolittle_csc_3);
@@ -288,10 +252,6 @@ TEST(AerosolModelIntegration, CanSolveSingleGridCellWithStubAerosolModel1)
   TestSolveWithStubAerosolModel1(rosenbrock_vector_doolittle_2);
   TestSolveWithStubAerosolModel1(rosenbrock_vector_doolittle_3);
   TestSolveWithStubAerosolModel1(rosenbrock_vector_doolittle_4);
-  TestSolveWithStubAerosolModel1(rosenbrock_vector_mozart_1);
-  TestSolveWithStubAerosolModel1(rosenbrock_vector_mozart_2);
-  TestSolveWithStubAerosolModel1(rosenbrock_vector_mozart_3);
-  TestSolveWithStubAerosolModel1(rosenbrock_vector_mozart_4);
   TestSolveWithStubAerosolModel1(rosenbrock_vector_doolittle_csc_1);
   TestSolveWithStubAerosolModel1(rosenbrock_vector_doolittle_csc_2);
   TestSolveWithStubAerosolModel1(rosenbrock_vector_doolittle_csc_3);
@@ -321,10 +281,6 @@ TEST(AerosolModelIntegration, CanSolveSingleGridCellWithTwoStubAerosolModels)
   TestSolveWithTwoStubAerosolModels(rosenbrock_vector_doolittle_2);
   TestSolveWithTwoStubAerosolModels(rosenbrock_vector_doolittle_3);
   TestSolveWithTwoStubAerosolModels(rosenbrock_vector_doolittle_4);
-  TestSolveWithTwoStubAerosolModels(rosenbrock_vector_mozart_1);
-  TestSolveWithTwoStubAerosolModels(rosenbrock_vector_mozart_2);
-  TestSolveWithTwoStubAerosolModels(rosenbrock_vector_mozart_3);
-  TestSolveWithTwoStubAerosolModels(rosenbrock_vector_mozart_4);
   TestSolveWithTwoStubAerosolModels(rosenbrock_vector_doolittle_csc_1);
   TestSolveWithTwoStubAerosolModels(rosenbrock_vector_doolittle_csc_2);
   TestSolveWithTwoStubAerosolModels(rosenbrock_vector_doolittle_csc_3);
@@ -354,10 +310,6 @@ TEST(AerosolModelIntegration, CanSolveMultiGridCellWithStubAerosolModel1)
   TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_doolittle_2);
   TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_doolittle_3);
   TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_doolittle_4);
-  TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_mozart_1);
-  TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_mozart_2);
-  TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_mozart_3);
-  TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_mozart_4);
   TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_doolittle_csc_1);
   TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_doolittle_csc_2);
   TestSolveWithStubAerosolModel1MultiCell(rosenbrock_vector_doolittle_csc_3);
@@ -387,10 +339,6 @@ TEST(AerosolModelIntegration, CanSolveMultiGridCellWithTwoStubAerosolModels)
   TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_doolittle_2);
   TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_doolittle_3);
   TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_doolittle_4);
-  TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_mozart_1);
-  TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_mozart_2);
-  TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_mozart_3);
-  TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_mozart_4);
   TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_doolittle_csc_1);
   TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_doolittle_csc_2);
   TestSolveWithTwoStubAerosolModelsMultiCell(rosenbrock_vector_doolittle_csc_3);

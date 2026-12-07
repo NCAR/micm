@@ -20,7 +20,7 @@ using VectorBackwardEulerDoolittle = micm::CpuSolverBuilder<
     micm::BackwardEulerSolverParameters,
     micm::VectorMatrix<micm::Real, L>,
     micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionDoolittle<micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
+    micm::LuDecompositionDoolittleInPlace<micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
 
 template<micm::Index L>
 using VectorStateTypeDoolittle = typename VectorBackwardEulerDoolittle<L>::StatePolicyType;
@@ -30,51 +30,22 @@ using VectorBackwardEulerDolittleCSC = micm::CpuSolverBuilder<
     micm::BackwardEulerSolverParameters,
     micm::VectorMatrix<micm::Real, L>,
     micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionDoolittle<
+    micm::LuDecompositionDoolittleInPlace<
         micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 template<micm::Index L>
 using VectorStateTypeDoolittleCSC = typename VectorBackwardEulerDolittleCSC<L>::StatePolicyType;
 
 template<micm::Index L>
-using VectorBackwardEulerMozart = micm::CpuSolverBuilder<
-    micm::BackwardEulerSolverParameters,
-    micm::VectorMatrix<micm::Real, L>,
-    micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionMozart<micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
-
-template<micm::Index L>
-using VectorStateTypeMozart = typename VectorBackwardEulerMozart<L>::StatePolicyType;
-
-template<micm::Index L>
 using VectorBackwardEulerMozartCSC = micm::CpuSolverBuilder<
     micm::BackwardEulerSolverParameters,
     micm::VectorMatrix<micm::Real, L>,
     micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionMozart<micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
+    micm::LuDecompositionMozartInPlace<
+        micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 template<micm::Index L>
 using VectorStateTypeMozartCSC = typename VectorBackwardEulerMozartCSC<L>::StatePolicyType;
-
-template<micm::Index L>
-using VectorBackwardEulerDoolittleInPlace = micm::CpuSolverBuilderInPlace<
-    micm::BackwardEulerSolverParameters,
-    micm::VectorMatrix<micm::Real, L>,
-    micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionDoolittleInPlace<micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
-
-template<micm::Index L>
-using VectorStateTypeDoolittleInPlace = typename VectorBackwardEulerDoolittleInPlace<L>::StatePolicyType;
-
-template<micm::Index L>
-using VectorBackwardEulerMozartInPlace = micm::CpuSolverBuilderInPlace<
-    micm::BackwardEulerSolverParameters,
-    micm::VectorMatrix<micm::Real, L>,
-    micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionMozartInPlace<micm::SparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
-
-template<micm::Index L>
-using VectorStateTypeMozartInPlace = typename VectorBackwardEulerMozartInPlace<L>::StatePolicyType;
 
 auto backward_euler = micm::CpuSolverBuilder<micm::BackwardEulerSolverParameters>(micm::BackwardEulerSolverParameters());
 auto backard_euler_vector_1 = VectorBackwardEuler<1>(micm::BackwardEulerSolverParameters());
@@ -90,26 +61,10 @@ auto backward_euler_vector_doolittle_csc_1 = VectorBackwardEulerDolittleCSC<1>(m
 auto backward_euler_vector_doolittle_csc_2 = VectorBackwardEulerDolittleCSC<2>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_doolittle_csc_3 = VectorBackwardEulerDolittleCSC<3>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_doolittle_csc_4 = VectorBackwardEulerDolittleCSC<4>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_1 = VectorBackwardEulerMozart<1>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_2 = VectorBackwardEulerMozart<2>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_3 = VectorBackwardEulerMozart<3>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_4 = VectorBackwardEulerMozart<4>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_mozart_csc_1 = VectorBackwardEulerMozartCSC<1>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_mozart_csc_2 = VectorBackwardEulerMozartCSC<2>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_mozart_csc_3 = VectorBackwardEulerMozartCSC<3>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_mozart_csc_4 = VectorBackwardEulerMozartCSC<4>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_doolittle_in_place_1 =
-    VectorBackwardEulerDoolittleInPlace<1>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_doolittle_in_place_2 =
-    VectorBackwardEulerDoolittleInPlace<2>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_doolittle_in_place_3 =
-    VectorBackwardEulerDoolittleInPlace<3>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_doolittle_in_place_4 =
-    VectorBackwardEulerDoolittleInPlace<4>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_in_place_1 = VectorBackwardEulerMozartInPlace<1>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_in_place_2 = VectorBackwardEulerMozartInPlace<2>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_in_place_3 = VectorBackwardEulerMozartInPlace<3>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_in_place_4 = VectorBackwardEulerMozartInPlace<4>(micm::BackwardEulerSolverParameters());
 
 TEST(AnalyticalExamples, Troe)
 {
@@ -126,18 +81,10 @@ TEST(AnalyticalExamples, Troe)
   TestAnalyticalTroe(backward_euler_vector_doolittle_csc_2, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_doolittle_csc_3, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_doolittle_csc_4, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_1, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_2, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_3, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_4, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_mozart_csc_1, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_mozart_csc_2, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_mozart_csc_3, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_mozart_csc_4, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_in_place_1, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_in_place_2, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_in_place_3, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_in_place_4, 1e-6);
 }
 
 TEST(AnalyticalExamples, TroeSuperStiffButAnalytical)
@@ -303,14 +250,6 @@ TEST(AnalyticalExamples, HIRES)
   TestAnalyticalHires(backward_euler_vector_doolittle_2, 1e-1);
   TestAnalyticalHires(backward_euler_vector_doolittle_3, 1e-1);
   TestAnalyticalHires(backward_euler_vector_doolittle_4, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_1, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_2, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_3, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_4, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_in_place_1, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_in_place_2, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_in_place_3, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_in_place_4, 1e-1);
 }
 
 TEST(AnalyticalExamples, Oregonator)
@@ -332,12 +271,4 @@ TEST(AnalyticalExamples, Oregonator)
   TestAnalyticalOregonator(backward_euler_vector_doolittle_2, kOregonatorTolerance, kOregonatorSubsteps);
   TestAnalyticalOregonator(backward_euler_vector_doolittle_3, kOregonatorTolerance, kOregonatorSubsteps);
   TestAnalyticalOregonator(backward_euler_vector_doolittle_4, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_1, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_2, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_3, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_4, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_in_place_1, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_in_place_2, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_in_place_3, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_in_place_4, kOregonatorTolerance, kOregonatorSubsteps);
 }

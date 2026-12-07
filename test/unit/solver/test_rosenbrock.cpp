@@ -261,8 +261,20 @@ TEST(RosenbrockSolver, RejectedStepAlphaMatchesInPlaceSolver)
     return result.stats_;
   };
 
-  const auto standard = run(StandardBuilder(options));
-  const auto in_place = run(micm::CpuSolverBuilderInPlace<micm::RosenbrockSolverParameters>(options));
+  using DenseMatrix = micm::Matrix<micm::Real>;
+  using SparseMatrix = micm::SparseMatrix<micm::Real, micm::SparseMatrixStandardOrdering>;
+  using SeparateLu = micm::LuDecomposition<SparseMatrix>;
+  using SeparateLuBuilder = micm::SolverBuilder<
+      micm::RosenbrockSolverParameters,
+      DenseMatrix,
+      SparseMatrix,
+      micm::ProcessSet<DenseMatrix, SparseMatrix>,
+      SeparateLu,
+      micm::LinearSolver<DenseMatrix, SparseMatrix, SeparateLu>,
+      micm::State<DenseMatrix, SparseMatrix, SeparateLu>>;
+
+  const auto standard = run(SeparateLuBuilder(options));
+  const auto in_place = run(StandardBuilder(options));
   EXPECT_EQ(standard.number_of_steps_, in_place.number_of_steps_);
   EXPECT_EQ(standard.accepted_, in_place.accepted_);
   EXPECT_EQ(standard.rejected_, in_place.rejected_);

@@ -175,9 +175,16 @@ namespace bench
   using MozLUInPlace = micm::LuDecompositionMozartInPlace<SM>;
 
   template<class DM, class SM, class LU>
-  using CpuRosen = micm::CpuSolverBuilder<micm::RosenbrockSolverParameters, DM, SM, LU>;
+  using CpuRosen = micm::SolverBuilder<
+      micm::RosenbrockSolverParameters,
+      DM,
+      SM,
+      micm::ProcessSet<DM, SM>,
+      LU,
+      micm::LinearSolver<DM, SM, LU>,
+      micm::State<DM, SM, LU>>;
   template<class DM, class SM, class LU>
-  using CpuRosenInPlace = micm::CpuSolverBuilderInPlace<micm::RosenbrockSolverParameters, DM, SM, LU>;
+  using CpuRosenInPlace = micm::CpuSolverBuilder<micm::RosenbrockSolverParameters, DM, SM, LU>;
 #ifdef MICM_USE_CUDA
   template<micm::Index L>
   using CudaRosen = micm::CudaSolverBuilderInPlace<micm::RosenbrockSolverParameters, L>;
