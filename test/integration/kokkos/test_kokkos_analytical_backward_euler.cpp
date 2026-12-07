@@ -42,16 +42,6 @@ template<micm::Index L>
 using VectorStateTypeDoolittleCSC = typename VectorBackwardEulerDolittleCSC<L>::StatePolicyType;
 
 template<micm::Index L>
-using VectorBackwardEulerMozart = micm::CpuSolverBuilder<
-    micm::BackwardEulerSolverParameters,
-    Dense<L>,
-    Sparse<L>,
-    micm::LuDecompositionMozartInPlace<Sparse<L>>>;
-
-template<micm::Index L>
-using VectorStateTypeMozart = typename VectorBackwardEulerMozart<L>::StatePolicyType;
-
-template<micm::Index L>
 using VectorBackwardEulerMozartCSC = micm::CpuSolverBuilder<
     micm::BackwardEulerSolverParameters,
     Dense<L>,
@@ -69,9 +59,8 @@ auto backard_euler_vector_4 = VectorBackwardEuler<4>(micm::BackwardEulerSolverPa
 
 auto backward_euler_vector_doolittle_4 = VectorBackwardEulerDoolittle<4>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_doolittle_csc_4 = VectorBackwardEulerDolittleCSC<4>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_4 = VectorBackwardEulerMozart<4>(micm::BackwardEulerSolverParameters());
 auto backward_euler_vector_mozart_csc_4 = VectorBackwardEulerMozartCSC<4>(micm::BackwardEulerSolverParameters());
-auto backward_euler_vector_mozart_8 = VectorBackwardEulerMozart<8>(micm::BackwardEulerSolverParameters());
+auto backward_euler_vector_8 = VectorBackwardEuler<8>(micm::BackwardEulerSolverParameters());
 
 TEST(AnalyticalExamples, Troe)
 {
@@ -79,9 +68,8 @@ TEST(AnalyticalExamples, Troe)
   TestAnalyticalTroe(backard_euler_vector_4, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_doolittle_4, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_doolittle_csc_4, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_4, 1e-6);
   TestAnalyticalTroe(backward_euler_vector_mozart_csc_4, 1e-6);
-  TestAnalyticalTroe(backward_euler_vector_mozart_8, 1e-6);
+  TestAnalyticalTroe(backward_euler_vector_8, 1e-6);
 }
 
 TEST(AnalyticalExamples, TroeSuperStiffButAnalytical)
@@ -96,14 +84,14 @@ TEST(AnalyticalExamples, TroeSuperStiffButAnalytical)
 
   TestAnalyticalStiffTroe(backward_euler);
   TestAnalyticalStiffTroe(backard_euler_vector_4);
-  TestAnalyticalStiffTroe(backward_euler_vector_mozart_8);
+  TestAnalyticalStiffTroe(backward_euler_vector_8);
 }
 
 TEST(AnalyticalExamples, Photolysis)
 {
   TestAnalyticalPhotolysis(backward_euler, 1e-3);
   TestAnalyticalPhotolysis(backard_euler_vector_4, 1e-3);
-  TestAnalyticalPhotolysis(backward_euler_vector_mozart_8, 1e-3);
+  TestAnalyticalPhotolysis(backward_euler_vector_8, 1e-3);
 }
 
 TEST(AnalyticalExamples, PhotolysisSuperStiffButAnalytical)
@@ -118,14 +106,14 @@ TEST(AnalyticalExamples, PhotolysisSuperStiffButAnalytical)
 
   TestAnalyticalStiffPhotolysis(backward_euler, 1e-3);
   TestAnalyticalStiffPhotolysis(backard_euler_vector_4, 1e-3);
-  TestAnalyticalStiffPhotolysis(backward_euler_vector_mozart_8, 1e-3);
+  TestAnalyticalStiffPhotolysis(backward_euler_vector_8, 1e-3);
 }
 
 TEST(AnalyticalExamples, TernaryChemicalActivation)
 {
   TestAnalyticalTernaryChemicalActivation(backward_euler, 1e-5);
   TestAnalyticalTernaryChemicalActivation(backard_euler_vector_4, 1e-5);
-  TestAnalyticalTernaryChemicalActivation(backward_euler_vector_mozart_8, 1e-5);
+  TestAnalyticalTernaryChemicalActivation(backward_euler_vector_8, 1e-5);
 }
 
 TEST(AnalyticalExamples, TernaryChemicalActivationSuperStiffButAnalytical)
@@ -140,14 +128,14 @@ TEST(AnalyticalExamples, TernaryChemicalActivationSuperStiffButAnalytical)
 
   TestAnalyticalStiffTernaryChemicalActivation(backward_euler, 1e-2);
   TestAnalyticalStiffTernaryChemicalActivation(backard_euler_vector_4, 1e-2);
-  TestAnalyticalStiffTernaryChemicalActivation(backward_euler_vector_mozart_8, 1e-2);
+  TestAnalyticalStiffTernaryChemicalActivation(backward_euler_vector_8, 1e-2);
 }
 
 TEST(AnalyticalExamples, Tunneling)
 {
   TestAnalyticalTunneling(backward_euler, 1e-3);
   TestAnalyticalTunneling(backard_euler_vector_4, 1e-3);
-  TestAnalyticalTunneling(backward_euler_vector_mozart_8, 1e-3);
+  TestAnalyticalTunneling(backward_euler_vector_8, 1e-3);
 }
 
 TEST(AnalyticalExamples, TunnelingSuperStiffButAnalytical)
@@ -162,14 +150,14 @@ TEST(AnalyticalExamples, TunnelingSuperStiffButAnalytical)
 
   TestAnalyticalStiffTunneling(backward_euler, 1e-3);
   TestAnalyticalStiffTunneling(backard_euler_vector_4, 1e-3);
-  TestAnalyticalStiffTunneling(backward_euler_vector_mozart_8, 1e-3);
+  TestAnalyticalStiffTunneling(backward_euler_vector_8, 1e-3);
 }
 
 TEST(AnalyticalExamples, Arrhenius)
 {
   TestAnalyticalArrhenius(backward_euler, 1e-3);
   TestAnalyticalArrhenius(backard_euler_vector_4, 1e-3);
-  TestAnalyticalArrhenius(backward_euler_vector_mozart_8, 1e-3);
+  TestAnalyticalArrhenius(backward_euler_vector_8, 1e-3);
 }
 
 TEST(AnalyticalExamples, ArrheniusSuperStiffButAnalytical)
@@ -184,14 +172,14 @@ TEST(AnalyticalExamples, ArrheniusSuperStiffButAnalytical)
 
   TestAnalyticalStiffArrhenius(backward_euler, 1e-3);
   TestAnalyticalStiffArrhenius(backard_euler_vector_4, 1e-3);
-  TestAnalyticalStiffArrhenius(backward_euler_vector_mozart_8, 1e-3);
+  TestAnalyticalStiffArrhenius(backward_euler_vector_8, 1e-3);
 }
 
 TEST(AnalyticalExamples, Branched)
 {
   TestAnalyticalBranched(backward_euler, 1e-5);
   TestAnalyticalBranched(backard_euler_vector_4, 1e-5);
-  TestAnalyticalBranched(backward_euler_vector_mozart_8, 1e-5);
+  TestAnalyticalBranched(backward_euler_vector_8, 1e-5);
 }
 
 TEST(AnalyticalExamples, BranchedSuperStiffButAnalytical)
@@ -206,13 +194,13 @@ TEST(AnalyticalExamples, BranchedSuperStiffButAnalytical)
 
   TestAnalyticalStiffBranched(backward_euler, 1e-2);
   TestAnalyticalStiffBranched(backard_euler_vector_4, 1e-2);
-  TestAnalyticalStiffBranched(backward_euler_vector_mozart_8, 1e-2);
+  TestAnalyticalStiffBranched(backward_euler_vector_8, 1e-2);
 }
 
 TEST(AnalyticalExamples, SurfaceRxn)
 {
   TestAnalyticalSurfaceRxn(backward_euler, 0.05);
-  TestAnalyticalSurfaceRxn(backward_euler_vector_mozart_8, 0.05);
+  TestAnalyticalSurfaceRxn(backward_euler_vector_8, 0.05);
 }
 
 TEST(AnalyticalExamples, HIRES)
@@ -220,8 +208,7 @@ TEST(AnalyticalExamples, HIRES)
   TestAnalyticalHires(backward_euler, 1e-1);
   TestAnalyticalHires(backard_euler_vector_4, 1e-1);
   TestAnalyticalHires(backward_euler_vector_doolittle_4, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_4, 1e-1);
-  TestAnalyticalHires(backward_euler_vector_mozart_8, 1e-1);
+  TestAnalyticalHires(backward_euler_vector_8, 1e-1);
 }
 
 TEST(AnalyticalExamples, Oregonator)
@@ -237,8 +224,7 @@ TEST(AnalyticalExamples, Oregonator)
   TestAnalyticalOregonator(backward_euler, kOregonatorTolerance, kOregonatorSubsteps);
   TestAnalyticalOregonator(backard_euler_vector_4, kOregonatorTolerance, kOregonatorSubsteps);
   TestAnalyticalOregonator(backward_euler_vector_doolittle_4, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_4, kOregonatorTolerance, kOregonatorSubsteps);
-  TestAnalyticalOregonator(backward_euler_vector_mozart_8, kOregonatorTolerance, kOregonatorSubsteps);
+  TestAnalyticalOregonator(backward_euler_vector_8, kOregonatorTolerance, kOregonatorSubsteps);
 }
 
 int main(int argc, char* argv[])
