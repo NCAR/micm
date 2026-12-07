@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796677604841,
+  "lastUpdate": 1796677768709,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "TS1 Wall-Clock Timing": [
@@ -1835,6 +1835,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "vector128",
             "value": 47660.49,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kyle.shores44@gmail.com",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "52e6df89b669a350169bc7e40cdfe2e7d617d5cf",
+          "message": "Use LLVM 22 for the Windows clang job (#1126)\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-02T12:20:24-06:00",
+          "tree_id": "d98d067083bdd033fb931de4cdc49a18775b939f",
+          "url": "https://github.com/NCAR/micm/commit/52e6df89b669a350169bc7e40cdfe2e7d617d5cf"
+        },
+        "date": 1796677768165,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "standard",
+            "value": 131809.52,
+            "unit": "ms"
+          },
+          {
+            "name": "vector1",
+            "value": 134700.03,
+            "unit": "ms"
+          },
+          {
+            "name": "vector2",
+            "value": 121799.11,
+            "unit": "ms"
+          },
+          {
+            "name": "vector4",
+            "value": 96390.89,
+            "unit": "ms"
+          },
+          {
+            "name": "vector8",
+            "value": 84107.69,
+            "unit": "ms"
+          },
+          {
+            "name": "vector128",
+            "value": 46509.41,
             "unit": "ms"
           }
         ]
