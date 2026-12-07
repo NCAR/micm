@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796677766620,
+  "lastUpdate": 1796685311281,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "TS1 Instruction Counts": [
@@ -1859,6 +1859,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NCAR/micm/commit/52e6df89b669a350169bc7e40cdfe2e7d617d5cf"
         },
         "date": 1796677765915,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "standard",
+            "value": 37919474164,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector1",
+            "value": 38002714078,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector2",
+            "value": 23367955559,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector4",
+            "value": 15678027576,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector8",
+            "value": 11755996016,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector128",
+            "value": 6245570829,
+            "unit": "instructions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kyle.shores44@gmail.com",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4e781ffa818d40fcbff00e5698f68440bd98df56",
+          "message": "make in place LU decomp the default (#1129)\n\n* make in place LU decomp the default\n\n* removing duplicate templates and their test usage",
+          "timestamp": "2026-12-07T16:20:16-06:00",
+          "tree_id": "566532cd5639d40f81d3877d1994c418c925b967",
+          "url": "https://github.com/NCAR/micm/commit/4e781ffa818d40fcbff00e5698f68440bd98df56"
+        },
+        "date": 1796685310450,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
