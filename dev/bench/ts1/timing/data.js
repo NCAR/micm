@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796238847915,
+  "lastUpdate": 1796677604841,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "TS1 Wall-Clock Timing": [
@@ -1781,6 +1781,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "vector128",
             "value": 46423.19,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kshores@ucar.edu",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "kshores@ucar.edu",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "distinct": true,
+          "id": "65bb529be0c8d36ad10f15db0490bccc391dee27",
+          "message": "make in place LU decomp the default",
+          "timestamp": "2026-12-07T14:11:37-06:00",
+          "tree_id": "ebefefe3642fe73b46c97a347d3a6a2a959cf896",
+          "url": "https://github.com/NCAR/micm/commit/65bb529be0c8d36ad10f15db0490bccc391dee27"
+        },
+        "date": 1796677604449,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "standard",
+            "value": 130387.13,
+            "unit": "ms"
+          },
+          {
+            "name": "vector1",
+            "value": 131296.24,
+            "unit": "ms"
+          },
+          {
+            "name": "vector2",
+            "value": 119811.52,
+            "unit": "ms"
+          },
+          {
+            "name": "vector4",
+            "value": 95165.79,
+            "unit": "ms"
+          },
+          {
+            "name": "vector8",
+            "value": 87139.98,
+            "unit": "ms"
+          },
+          {
+            "name": "vector128",
+            "value": 47660.49,
             "unit": "ms"
           }
         ]
