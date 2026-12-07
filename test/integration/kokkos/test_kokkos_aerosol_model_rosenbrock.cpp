@@ -23,21 +23,21 @@ using VectorRosenbrockDoolittle = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     micm::KokkosDenseMatrix<micm::Real, L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionDoolittle<micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
+    micm::LuDecompositionDoolittleInPlace<micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
 
 template<micm::Index L>
 using VectorRosenbrockMozart = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     micm::KokkosDenseMatrix<micm::Real, L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>,
-    micm::LuDecompositionMozart<micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
+    micm::LuDecompositionMozartInPlace<micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrdering<L>>>>;
 
 template<micm::Index L>
 using VectorRosenbrockDolittleCSC = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     micm::KokkosDenseMatrix<micm::Real, L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionDoolittle<
+    micm::LuDecompositionDoolittleInPlace<
         micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 template<micm::Index L>
@@ -45,7 +45,7 @@ using VectorRosenbrockMozartCSC = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     micm::KokkosDenseMatrix<micm::Real, L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionMozart<
+    micm::LuDecompositionMozartInPlace<
         micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 #ifdef JUST_ONE_SOLVER

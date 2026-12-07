@@ -22,18 +22,21 @@ template<micm::Index L>
 using VectorRosenbrock = micm::CpuSolverBuilder<micm::RosenbrockSolverParameters, Dense<L>, Sparse<L>>;
 
 template<micm::Index L>
-using VectorRosenbrockDoolittle =
-    micm::CpuSolverBuilder<micm::RosenbrockSolverParameters, Dense<L>, Sparse<L>, micm::LuDecompositionDoolittle<Sparse<L>>>;
+using VectorRosenbrockDoolittle = micm::CpuSolverBuilder<
+    micm::RosenbrockSolverParameters,
+    Dense<L>,
+    Sparse<L>,
+    micm::LuDecompositionDoolittleInPlace<Sparse<L>>>;
 
 template<micm::Index L>
-using VectorStateTypeDoolittle = micm::State<Dense<L>, Sparse<L>, micm::LuDecompositionDoolittle<Sparse<L>>>;
+using VectorStateTypeDoolittle = micm::State<Dense<L>, Sparse<L>, micm::LuDecompositionDoolittleInPlace<Sparse<L>>>;
 
 template<micm::Index L>
-using VectorRosenbrockMozart =
-    micm::CpuSolverBuilder<micm::RosenbrockSolverParameters, Dense<L>, Sparse<L>, micm::LuDecompositionMozart<Sparse<L>>>;
+using VectorRosenbrockMozart = micm::
+    CpuSolverBuilder<micm::RosenbrockSolverParameters, Dense<L>, Sparse<L>, micm::LuDecompositionMozartInPlace<Sparse<L>>>;
 
 template<micm::Index L>
-using VectorStateTypeMozart = micm::State<Dense<L>, Sparse<L>, micm::LuDecompositionMozart<Sparse<L>>>;
+using VectorStateTypeMozart = micm::State<Dense<L>, Sparse<L>, micm::LuDecompositionMozartInPlace<Sparse<L>>>;
 
 template<micm::Index L>
 using VectorStateType = micm::State<Dense<L>, Sparse<L>>;
@@ -43,7 +46,7 @@ using VectorRosenbrockDolittleCSC = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     Dense<L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionDoolittle<
+    micm::LuDecompositionDoolittleInPlace<
         micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 template<micm::Index L>
@@ -54,31 +57,11 @@ using VectorRosenbrockMozartCSC = micm::CpuSolverBuilder<
     micm::RosenbrockSolverParameters,
     Dense<L>,
     micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>,
-    micm::LuDecompositionMozart<
+    micm::LuDecompositionMozartInPlace<
         micm::KokkosSparseMatrix<micm::Real, micm::SparseMatrixVectorOrderingCompressedSparseColumn<L>>>>;
 
 template<micm::Index L>
 using VectorStateTypeMozartCSC = typename VectorRosenbrockMozartCSC<L>::StatePolicyType;
-
-template<micm::Index L>
-using VectorRosenbrockDoolittleInPlace = micm::CpuSolverBuilderInPlace<
-    micm::RosenbrockSolverParameters,
-    Dense<L>,
-    Sparse<L>,
-    micm::LuDecompositionDoolittleInPlace<Sparse<L>>>;
-
-template<micm::Index L>
-using VectorStateTypeDoolittleInPlace = typename VectorRosenbrockDoolittleInPlace<L>::StatePolicyType;
-
-template<micm::Index L>
-using VectorRosenbrockMozartInPlace = micm::CpuSolverBuilderInPlace<
-    micm::RosenbrockSolverParameters,
-    Dense<L>,
-    Sparse<L>,
-    micm::LuDecompositionMozartInPlace<Sparse<L>>>;
-
-template<micm::Index L>
-using VectorStateTypeMozartInPlace = typename VectorRosenbrockMozartInPlace<L>::StatePolicyType;
 
 // One vector width per LU/ordering family: the other widths are covered by the Kokkos matrix
 // unit tests and test_kokkos_cpu_agreement.cpp, and instantiating them all here OOMs CI.
@@ -106,13 +89,8 @@ auto rosenbrock_vector_doolittle_csc_4 =
 auto rosenbrock_vector_mozart_csc_4 =
     VectorRosenbrockMozartCSC<4>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
 
-auto rosenbrock_vector_doolittle_in_place_4 =
-    VectorRosenbrockDoolittleInPlace<4>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
-
-auto rosenbrock_vector_mozart_in_place_4 =
-    VectorRosenbrockMozartInPlace<4>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
-auto rosenbrock_vector_mozart_in_place_8 =
-    VectorRosenbrockMozartInPlace<8>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
+auto rosenbrock_vector_mozart_8 =
+    VectorRosenbrockMozart<8>(micm::RosenbrockSolverParameters::ThreeStageRosenbrockParameters());
 
 TEST(AnalyticalExamples, Troe)
 {
@@ -126,9 +104,7 @@ TEST(AnalyticalExamples, Troe)
   TestAnalyticalTroe(rosenbrock_vector_mozart_4);
   TestAnalyticalTroe(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalTroe(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalTroe(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalTroe(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalTroe(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalTroe(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, TroeSuperStiffButAnalytical)
@@ -146,9 +122,9 @@ TEST(AnalyticalExamples, TroeSuperStiffButAnalytical)
   TestAnalyticalStiffTroe(rosenbrock_vector_4);
   TestAnalyticalStiffTroe(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalStiffTroe(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalStiffTroe(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalStiffTroe(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalStiffTroe(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalStiffTroe(rosenbrock_vector_doolittle_4);
+  TestAnalyticalStiffTroe(rosenbrock_vector_mozart_4);
+  TestAnalyticalStiffTroe(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, Photolysis)
@@ -161,9 +137,9 @@ TEST(AnalyticalExamples, Photolysis)
   TestAnalyticalPhotolysis(rosenbrock_vector_4);
   TestAnalyticalPhotolysis(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalPhotolysis(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalPhotolysis(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalPhotolysis(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalPhotolysis(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalPhotolysis(rosenbrock_vector_doolittle_4);
+  TestAnalyticalPhotolysis(rosenbrock_vector_mozart_4);
+  TestAnalyticalPhotolysis(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, PhotolysisSuperStiffButAnalytical)
@@ -181,9 +157,9 @@ TEST(AnalyticalExamples, PhotolysisSuperStiffButAnalytical)
   TestAnalyticalStiffPhotolysis(rosenbrock_vector_4);
   TestAnalyticalStiffPhotolysis(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalStiffPhotolysis(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalStiffPhotolysis(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalStiffPhotolysis(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalStiffPhotolysis(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalStiffPhotolysis(rosenbrock_vector_doolittle_4);
+  TestAnalyticalStiffPhotolysis(rosenbrock_vector_mozart_4);
+  TestAnalyticalStiffPhotolysis(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, TernaryChemicalActivation)
@@ -196,9 +172,9 @@ TEST(AnalyticalExamples, TernaryChemicalActivation)
   TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_4);
   TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_doolittle_4);
+  TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_mozart_4);
+  TestAnalyticalTernaryChemicalActivation(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, TernaryChemicalActivationSuperStiffButAnalytical)
@@ -216,9 +192,9 @@ TEST(AnalyticalExamples, TernaryChemicalActivationSuperStiffButAnalytical)
   TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_4, 2e-3);
   TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_doolittle_csc_4, 2e-3);
   TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_mozart_csc_4, 2e-3);
-  TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_doolittle_in_place_4, 2e-3);
-  TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_mozart_in_place_4, 2e-3);
-  TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_mozart_in_place_8, 2e-3);
+  TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_doolittle_4, 2e-3);
+  TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_mozart_4, 2e-3);
+  TestAnalyticalStiffTernaryChemicalActivation(rosenbrock_vector_mozart_8, 2e-3);
 }
 
 TEST(AnalyticalExamples, Tunneling)
@@ -231,9 +207,9 @@ TEST(AnalyticalExamples, Tunneling)
   TestAnalyticalTunneling(rosenbrock_vector_4);
   TestAnalyticalTunneling(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalTunneling(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalTunneling(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalTunneling(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalTunneling(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalTunneling(rosenbrock_vector_doolittle_4);
+  TestAnalyticalTunneling(rosenbrock_vector_mozart_4);
+  TestAnalyticalTunneling(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, TunnelingSuperStiffButAnalytical)
@@ -251,9 +227,9 @@ TEST(AnalyticalExamples, TunnelingSuperStiffButAnalytical)
   TestAnalyticalStiffTunneling(rosenbrock_vector_4, 1e-4);
   TestAnalyticalStiffTunneling(rosenbrock_vector_doolittle_csc_4, 1e-4);
   TestAnalyticalStiffTunneling(rosenbrock_vector_mozart_csc_4, 1e-4);
-  TestAnalyticalStiffTunneling(rosenbrock_vector_doolittle_in_place_4, 1e-4);
-  TestAnalyticalStiffTunneling(rosenbrock_vector_mozart_in_place_4, 1e-4);
-  TestAnalyticalStiffTunneling(rosenbrock_vector_mozart_in_place_8, 1e-4);
+  TestAnalyticalStiffTunneling(rosenbrock_vector_doolittle_4, 1e-4);
+  TestAnalyticalStiffTunneling(rosenbrock_vector_mozart_4, 1e-4);
+  TestAnalyticalStiffTunneling(rosenbrock_vector_mozart_8, 1e-4);
 }
 
 TEST(AnalyticalExamples, Arrhenius)
@@ -266,9 +242,9 @@ TEST(AnalyticalExamples, Arrhenius)
   TestAnalyticalArrhenius(rosenbrock_vector_4);
   TestAnalyticalArrhenius(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalArrhenius(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalArrhenius(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalArrhenius(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalArrhenius(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalArrhenius(rosenbrock_vector_doolittle_4);
+  TestAnalyticalArrhenius(rosenbrock_vector_mozart_4);
+  TestAnalyticalArrhenius(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, ArrheniusSuperStiffButAnalytical)
@@ -286,9 +262,9 @@ TEST(AnalyticalExamples, ArrheniusSuperStiffButAnalytical)
   TestAnalyticalStiffArrhenius(rosenbrock_vector_4, 2e-5);
   TestAnalyticalStiffArrhenius(rosenbrock_vector_doolittle_csc_4, 2e-5);
   TestAnalyticalStiffArrhenius(rosenbrock_vector_mozart_csc_4, 2e-5);
-  TestAnalyticalStiffArrhenius(rosenbrock_vector_doolittle_in_place_4, 2e-5);
-  TestAnalyticalStiffArrhenius(rosenbrock_vector_mozart_in_place_4, 2e-5);
-  TestAnalyticalStiffArrhenius(rosenbrock_vector_mozart_in_place_8, 2e-5);
+  TestAnalyticalStiffArrhenius(rosenbrock_vector_doolittle_4, 2e-5);
+  TestAnalyticalStiffArrhenius(rosenbrock_vector_mozart_4, 2e-5);
+  TestAnalyticalStiffArrhenius(rosenbrock_vector_mozart_8, 2e-5);
 }
 
 TEST(AnalyticalExamples, Branched)
@@ -301,9 +277,9 @@ TEST(AnalyticalExamples, Branched)
   TestAnalyticalBranched(rosenbrock_vector_4);
   TestAnalyticalBranched(rosenbrock_vector_doolittle_csc_4);
   TestAnalyticalBranched(rosenbrock_vector_mozart_csc_4);
-  TestAnalyticalBranched(rosenbrock_vector_doolittle_in_place_4);
-  TestAnalyticalBranched(rosenbrock_vector_mozart_in_place_4);
-  TestAnalyticalBranched(rosenbrock_vector_mozart_in_place_8);
+  TestAnalyticalBranched(rosenbrock_vector_doolittle_4);
+  TestAnalyticalBranched(rosenbrock_vector_mozart_4);
+  TestAnalyticalBranched(rosenbrock_vector_mozart_8);
 }
 
 TEST(AnalyticalExamples, BranchedSuperStiffButAnalytical)
@@ -321,9 +297,9 @@ TEST(AnalyticalExamples, BranchedSuperStiffButAnalytical)
   TestAnalyticalStiffBranched(rosenbrock_vector_4, 2e-3);
   TestAnalyticalStiffBranched(rosenbrock_vector_doolittle_csc_4, 2e-3);
   TestAnalyticalStiffBranched(rosenbrock_vector_mozart_csc_4, 2e-3);
-  TestAnalyticalStiffBranched(rosenbrock_vector_doolittle_in_place_4, 2e-3);
-  TestAnalyticalStiffBranched(rosenbrock_vector_mozart_in_place_4, 2e-3);
-  TestAnalyticalStiffBranched(rosenbrock_vector_mozart_in_place_8, 2e-3);
+  TestAnalyticalStiffBranched(rosenbrock_vector_doolittle_4, 2e-3);
+  TestAnalyticalStiffBranched(rosenbrock_vector_mozart_4, 2e-3);
+  TestAnalyticalStiffBranched(rosenbrock_vector_mozart_8, 2e-3);
 }
 
 TEST(AnalyticalExamples, SurfaceRxn)
@@ -333,7 +309,7 @@ TEST(AnalyticalExamples, SurfaceRxn)
   TestAnalyticalSurfaceRxn(rosenbrock_4stage, 1e-6);
   TestAnalyticalSurfaceRxn(rosenbrock_4stage_da, 1e-5);
   TestAnalyticalSurfaceRxn(rosenbrock_6stage_da, 1e-7);
-  TestAnalyticalSurfaceRxn(rosenbrock_vector_mozart_in_place_8, 1e-5);
+  TestAnalyticalSurfaceRxn(rosenbrock_vector_mozart_8, 1e-5);
 }
 
 TEST(AnalyticalExamples, Robertson)
@@ -352,9 +328,7 @@ TEST(AnalyticalExamples, Robertson)
   TestAnalyticalRobertson(rosenbrock_vector_mozart_4, 1e-6);
   TestAnalyticalRobertson(rosenbrock_vector_doolittle_csc_4, 1e-6);
   TestAnalyticalRobertson(rosenbrock_vector_mozart_csc_4, 1e-6);
-  TestAnalyticalRobertson(rosenbrock_vector_doolittle_in_place_4, 1e-6);
-  TestAnalyticalRobertson(rosenbrock_vector_mozart_in_place_4, 1e-6);
-  TestAnalyticalRobertson(rosenbrock_vector_mozart_in_place_8, 1e-6);
+  TestAnalyticalRobertson(rosenbrock_vector_mozart_8, 1e-6);
 }
 
 TEST(AnalyticalExamples, E5)
@@ -373,9 +347,7 @@ TEST(AnalyticalExamples, E5)
   TestAnalyticalE5(rosenbrock_vector_mozart_4, 1e-10);
   TestAnalyticalE5(rosenbrock_vector_doolittle_csc_4, 1e-10);
   TestAnalyticalE5(rosenbrock_vector_mozart_csc_4, 1e-10);
-  TestAnalyticalE5(rosenbrock_vector_doolittle_in_place_4, 1e-10);
-  TestAnalyticalE5(rosenbrock_vector_mozart_in_place_4, 1e-10);
-  TestAnalyticalE5(rosenbrock_vector_mozart_in_place_8, 1e-10);
+  TestAnalyticalE5(rosenbrock_vector_mozart_8, 1e-10);
 }
 
 TEST(AnalyticalExamples, Oregonator)
@@ -395,9 +367,7 @@ TEST(AnalyticalExamples, Oregonator)
   TestAnalyticalOregonator(rosenbrock_vector_mozart_4, rel_tol);
   TestAnalyticalOregonator(rosenbrock_vector_doolittle_csc_4, rel_tol);
   TestAnalyticalOregonator(rosenbrock_vector_mozart_csc_4, rel_tol);
-  TestAnalyticalOregonator(rosenbrock_vector_doolittle_in_place_4, rel_tol);
-  TestAnalyticalOregonator(rosenbrock_vector_mozart_in_place_4, rel_tol);
-  TestAnalyticalOregonator(rosenbrock_vector_mozart_in_place_8, rel_tol);
+  TestAnalyticalOregonator(rosenbrock_vector_mozart_8, rel_tol);
 }
 
 TEST(AnalyticalExamples, HIRES)
@@ -414,13 +384,9 @@ TEST(AnalyticalExamples, HIRES)
   TestAnalyticalHires(rosenbrock_6stage_da, 1e-6);
   TestAnalyticalHires(rosenbrock_vector_doolittle_4, 1e-7);
   TestAnalyticalHires(rosenbrock_vector_mozart_4, 1e-7);
-  TestAnalyticalHires(rosenbrock_vector_doolittle_4, 1e-7);
-  TestAnalyticalHires(rosenbrock_vector_mozart_4, 1e-7);
   TestAnalyticalHires(rosenbrock_vector_doolittle_csc_4, 1e-7);
   TestAnalyticalHires(rosenbrock_vector_mozart_csc_4, 1e-7);
-  TestAnalyticalHires(rosenbrock_vector_doolittle_in_place_4, 1e-7);
-  TestAnalyticalHires(rosenbrock_vector_mozart_in_place_4, 1e-7);
-  TestAnalyticalHires(rosenbrock_vector_mozart_in_place_8, 1e-7);
+  TestAnalyticalHires(rosenbrock_vector_mozart_8, 1e-7);
 }
 
 int main(int argc, char* argv[])

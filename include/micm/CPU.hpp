@@ -51,5 +51,5 @@ namespace micm
       BackwardEulerSolverParameters,
       DenseMatrixVector,
       SparseMatrixVector,
-      LuDecompositionDoolittle<SparseMatrixVector>>;
+      LuDecompositionDoolittleInPlace<SparseMatrixVector>>;
 }  // namespace micm
