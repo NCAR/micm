@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796236181170,
+  "lastUpdate": 1796674669346,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "Chapman Instruction Counts": [
@@ -1859,6 +1859,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NCAR/micm/commit/52e6df89b669a350169bc7e40cdfe2e7d617d5cf"
         },
         "date": 1796236180830,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "standard",
+            "value": 508828723,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector1",
+            "value": 507830523,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector2",
+            "value": 327232368,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector4",
+            "value": 236313874,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector8",
+            "value": 187887742,
+            "unit": "instructions"
+          },
+          {
+            "name": "vector128",
+            "value": 143152998,
+            "unit": "instructions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kshores@ucar.edu",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "kshores@ucar.edu",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "distinct": true,
+          "id": "65bb529be0c8d36ad10f15db0490bccc391dee27",
+          "message": "make in place LU decomp the default",
+          "timestamp": "2026-12-07T14:11:37-06:00",
+          "tree_id": "ebefefe3642fe73b46c97a347d3a6a2a959cf896",
+          "url": "https://github.com/NCAR/micm/commit/65bb529be0c8d36ad10f15db0490bccc391dee27"
+        },
+        "date": 1796674668915,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
