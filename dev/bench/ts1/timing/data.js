@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796677768709,
+  "lastUpdate": 1796685313567,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "TS1 Wall-Clock Timing": [
@@ -1889,6 +1889,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "vector128",
             "value": 46509.41,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kyle.shores44@gmail.com",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4e781ffa818d40fcbff00e5698f68440bd98df56",
+          "message": "make in place LU decomp the default (#1129)\n\n* make in place LU decomp the default\n\n* removing duplicate templates and their test usage",
+          "timestamp": "2026-12-07T16:20:16-06:00",
+          "tree_id": "566532cd5639d40f81d3877d1994c418c925b967",
+          "url": "https://github.com/NCAR/micm/commit/4e781ffa818d40fcbff00e5698f68440bd98df56"
+        },
+        "date": 1796685313002,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "standard",
+            "value": 131038.61,
+            "unit": "ms"
+          },
+          {
+            "name": "vector1",
+            "value": 129405.12,
+            "unit": "ms"
+          },
+          {
+            "name": "vector2",
+            "value": 118263.7,
+            "unit": "ms"
+          },
+          {
+            "name": "vector4",
+            "value": 90664.89,
+            "unit": "ms"
+          },
+          {
+            "name": "vector8",
+            "value": 80907.17,
+            "unit": "ms"
+          },
+          {
+            "name": "vector128",
+            "value": 49023.7,
             "unit": "ms"
           }
         ]
