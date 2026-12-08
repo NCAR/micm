@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796754605897,
+  "lastUpdate": 1796756280598,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "Chapman Timing (Kokkos backend)": [
@@ -2304,6 +2304,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "vector128",
             "value": 33102.69,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kyle.shores44@gmail.com",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "50ad5d0b75239ca1737bc5b4250cd5638332997c",
+          "message": "Use in-place Mozart LU as the default for State and CPU.hpp (#1130)\n\nThe State default and the CPU.hpp solver and builder types now agree\nwith CpuSolverBuilder, so VectorState and StandardState hold the\nbuilder states again.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T11:40:04-06:00",
+          "tree_id": "6706679d220bd71fd0446013026480a205a130d7",
+          "url": "https://github.com/NCAR/micm/commit/50ad5d0b75239ca1737bc5b4250cd5638332997c"
+        },
+        "date": 1796756279917,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "vector1",
+            "value": 198483.57,
+            "unit": "ms"
+          },
+          {
+            "name": "vector2",
+            "value": 115462.22,
+            "unit": "ms"
+          },
+          {
+            "name": "vector4",
+            "value": 68537.65,
+            "unit": "ms"
+          },
+          {
+            "name": "vector8",
+            "value": 38346.45,
+            "unit": "ms"
+          },
+          {
+            "name": "vector128",
+            "value": 33125.68,
             "unit": "ms"
           }
         ]
