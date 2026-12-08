@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796241661867,
+  "lastUpdate": 1796688081558,
   "repoUrl": "https://github.com/NCAR/micm",
   "entries": {
     "Chapman Timing (Kokkos backend)": [
@@ -1077,6 +1077,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "vector128",
             "value": 547.65,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "kyle.shores44@gmail.com",
+            "name": "Kyle Shores",
+            "username": "K20shores"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4e781ffa818d40fcbff00e5698f68440bd98df56",
+          "message": "make in place LU decomp the default (#1129)\n\n* make in place LU decomp the default\n\n* removing duplicate templates and their test usage",
+          "timestamp": "2026-12-07T16:20:16-06:00",
+          "tree_id": "566532cd5639d40f81d3877d1994c418c925b967",
+          "url": "https://github.com/NCAR/micm/commit/4e781ffa818d40fcbff00e5698f68440bd98df56"
+        },
+        "date": 1796688080868,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "vector1",
+            "value": 2836.52,
+            "unit": "ms"
+          },
+          {
+            "name": "vector2",
+            "value": 1532.39,
+            "unit": "ms"
+          },
+          {
+            "name": "vector4",
+            "value": 871.13,
+            "unit": "ms"
+          },
+          {
+            "name": "vector8",
+            "value": 499.39,
+            "unit": "ms"
+          },
+          {
+            "name": "vector128",
+            "value": 548.84,
             "unit": "ms"
           }
         ]
