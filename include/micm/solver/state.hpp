@@ -47,7 +47,7 @@ namespace micm
   template<
       class DenseMatrixPolicy = StandardDenseMatrix,
       class SparseMatrixPolicy = StandardSparseMatrix,
-      class LuDecompositionPolicy = LuDecomposition<SparseMatrixPolicy>>
+      class LuDecompositionPolicy = LuDecompositionInPlace<SparseMatrixPolicy>>
   struct State
   {
     template<class U>
